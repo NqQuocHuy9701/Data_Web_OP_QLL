@@ -2,6 +2,7 @@
 
 import React, { useImperativeHandle, useState } from "react";
 import { maxStudentNameLength, parseStudentName } from "./studentName";
+import { parseSlotHoldId, slotHoldIdDraft } from "./slotHoldId";
 
 type SlotActionMode = "hold" | "add-class";
 type SlotRow = Record<string, unknown>;
@@ -51,11 +52,15 @@ export default function SlotModal({
       setInputError("Vui lòng nhập SID hoặc CID!");
       return;
     }
-    if (!/^\d+$/.test(sidCid)) {
+    if (actionMode === "hold" && !parseSlotHoldId(sidCid)) {
+      setInputError("Nhập 1–8 chữ số, có thể thêm DH, KH hoặc VH trước số.");
+      return;
+    }
+    if (actionMode === "add-class" && !/^\d+$/.test(sidCid)) {
       setInputError("SID hoặc CID chỉ được phép chứa các chữ số!");
       return;
     }
-    if (sidCid.length > 8) {
+    if (actionMode === "add-class" && sidCid.length > 8) {
       setInputError("Tối đa form 8 số!");
       return;
     }
@@ -64,7 +69,7 @@ export default function SlotModal({
       setInputError("Vui lòng nhập tên học sinh cần Add lớp.");
       return;
     }
-    const error = await onConfirm(row, actionMode, sidCid, name);
+    const error = await onConfirm(row, actionMode, sidCid.toUpperCase(), name);
     if (error) setInputError(error);
   }
 
@@ -110,12 +115,13 @@ export default function SlotModal({
             </label>
             <input
               type="text"
-              maxLength={8}
-              placeholder=""
+              maxLength={actionMode === "hold" ? 10 : 8}
+              inputMode={actionMode === "add-class" ? "numeric" : "text"}
+              placeholder={actionMode === "hold" ? "Ví dụ: DH12345" : ""}
               value={inputValue}
               onChange={(e) => {
-                const val = e.target.value;
-                if (/^\d*$/.test(val) && val.length <= 8) {
+                const val = e.target.value.toUpperCase();
+                if (actionMode === "hold" ? slotHoldIdDraft.test(val) : /^[0-9]{0,8}$/.test(val)) {
                   setInputValue(val);
                   setInputError("");
                 }
