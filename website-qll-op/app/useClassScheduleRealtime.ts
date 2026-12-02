@@ -13,7 +13,7 @@ const supabase = createClient(
 
 export function useClassScheduleRealtime(
   refresh: () => Promise<void>,
-  { poll = true, topic = CLASS_SCHEDULE_TOPIC } = {},
+  { poll = true, topic = CLASS_SCHEDULE_TOPIC, realtime = true } = {},
 ) {
   const [connection, setConnection] = useState<"connecting" | "connected" | "reconnecting">("connecting");
 
@@ -47,7 +47,7 @@ export function useClassScheduleRealtime(
       }
     };
 
-    const channel = supabase
+    const channel = realtime ? supabase
       .channel(topic)
       .on("broadcast", { event: CLASS_SCHEDULE_CHANGED }, queueRefresh)
       .subscribe((status) => {
@@ -58,7 +58,7 @@ export function useClassScheduleRealtime(
         } else {
           setConnection("reconnecting");
         }
-      });
+      }) : undefined;
 
     const refreshIfVisible = () => {
       if (document.visibilityState === "visible") queueRefresh();
@@ -72,9 +72,9 @@ export function useClassScheduleRealtime(
       window.clearTimeout(timer);
       window.clearInterval(fallback);
       document.removeEventListener("visibilitychange", refreshIfVisible);
-      void supabase.removeChannel(channel);
+      if (channel) void supabase.removeChannel(channel);
     };
-  }, [refresh, poll, topic]);
+  }, [refresh, poll, topic, realtime]);
 
   return connection;
 }
