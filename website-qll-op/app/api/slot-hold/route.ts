@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
+import { parseSlotHoldId } from "../../slotHoldId";
 
 export const dynamic = 'force-dynamic';
 
@@ -66,8 +67,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const sid = typeof body?.note === "string"
-    ? /^SID\/CID:\s*(\d{1,8})\s*$/i.exec(body.note)?.[1]
-    : undefined;
+    ? parseSlotHoldId(/^SID\/CID:\s*(.*)$/i.exec(body.note.trim())?.[1] ?? "")
+    : null;
   if (!sid || typeof body?.ma_lop !== "string" || !body.ma_lop.trim()) {
     return NextResponse.json(
       { success: false, error: "Thiếu mã lớp hoặc SID/CID không hợp lệ." },
