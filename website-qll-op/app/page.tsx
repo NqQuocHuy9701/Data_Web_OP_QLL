@@ -2072,6 +2072,9 @@ const loadData = (forceFresh = false) => {
           <StudentAddRequestsQLLPage
             theme={theme}
             displayName={displayName}
+            classRows={data}
+            loadingClassRows={loading}
+            onRefreshClasses={() => loadData(true)}
           />
         ) : loginRole === "Admin" && activeNav === "Dashboard" ? (
           <Dashboard
