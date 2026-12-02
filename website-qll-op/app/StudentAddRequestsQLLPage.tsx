@@ -6,13 +6,29 @@ import { formatTimestamp, useMyStudentAddRequests } from "./useMyStudentAddReque
 interface StudentAddRequestsQLLPageProps {
   theme: "light" | "dark";
   displayName: string;
+  classRows: readonly { "Mã lớp"?: string; "Lịch học"?: string }[];
+  loadingClassRows: boolean;
+  onRefreshClasses: () => void;
 }
 
 export default function StudentAddRequestsQLLPage({
   theme,
   displayName,
+  classRows,
+  loadingClassRows,
+  onRefreshClasses,
 }: StudentAddRequestsQLLPageProps) {
   const { requests, loading, refreshing, setRefreshing, errorMessage, loadRequests } = useMyStudentAddRequests(displayName);
+
+  const scheduleByClassCode = useMemo(() => {
+    const schedules = new Map<string, string>();
+    for (const row of classRows) {
+      const code = row["Mã lớp"]?.trim().toUpperCase();
+      const schedule = row["Lịch học"]?.trim();
+      if (code && schedule && !schedules.has(code)) schedules.set(code, schedule);
+    }
+    return schedules;
+  }, [classRows]);
 
   const pendingCount = useMemo(
     () =>
@@ -28,6 +44,8 @@ export default function StudentAddRequestsQLLPage({
       : "bg-white border-slate-100";
   const heading = theme === "dark" ? "text-white" : "text-slate-800";
   const muted = theme === "dark" ? "text-slate-400" : "text-slate-500";
+  const reminder = theme === "dark" ? "text-amber-300" : "text-amber-800";
+  const isRefreshing = refreshing || loadingClassRows;
 
   return (
     <div className="flex-1 px-8 pt-5 pb-6 min-h-0 flex flex-col gap-4 animate-fade-slide-up">
@@ -46,10 +64,11 @@ export default function StudentAddRequestsQLLPage({
           </span>
           <button
             type="button"
-            disabled={refreshing}
+            disabled={isRefreshing}
             onClick={() => {
               setRefreshing(true);
               void loadRequests();
+              onRefreshClasses();
             }}
             className={`ops-action px-3.5 py-2 rounded-full text-xs font-bold border disabled:opacity-50 ${
               theme === "dark"
@@ -57,7 +76,7 @@ export default function StudentAddRequestsQLLPage({
                 : "border-slate-200 text-slate-600 hover:bg-slate-50"
             }`}
           >
-            {refreshing ? "Đang tải..." : "Làm mới"}
+            {isRefreshing ? "Đang tải..." : "Làm mới"}
           </button>
         </div>
       </div>
@@ -75,7 +94,7 @@ export default function StudentAddRequestsQLLPage({
         )}
 
         <div className="flex-1 overflow-auto custom-scrollbar">
-          <table className="w-full min-w-[900px] text-sm text-left whitespace-nowrap">
+          <table className="w-full min-w-[1100px] text-sm text-left whitespace-nowrap">
             <thead
               className={`sticky top-0 z-10 border-b text-[11px] uppercase tracking-wider ${
                 theme === "dark"
@@ -89,6 +108,8 @@ export default function StudentAddRequestsQLLPage({
                 <th className="px-5 py-4">Môn học</th>
                 <th className="px-5 py-4">SID/CID</th>
                 <th className="px-5 py-4">Trạng thái vận hành</th>
+                <th className="px-5 py-4">Lịch học</th>
+                <th className="px-5 py-4">Lưu ý</th>
                 <th className="px-5 py-4">Note</th>
               </tr>
             </thead>
@@ -99,13 +120,13 @@ export default function StudentAddRequestsQLLPage({
             >
               {loading ? (
                 <tr>
-                  <td colSpan={6} className={`px-5 py-16 text-center ${muted}`}>
+                  <td colSpan={8} className={`px-5 py-16 text-center ${muted}`}>
                     Đang tải danh sách...
                   </td>
                 </tr>
               ) : requests.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className={`px-5 py-16 text-center ${muted}`}>
+                  <td colSpan={8} className={`px-5 py-16 text-center ${muted}`}>
                     Bạn chưa gửi yêu cầu Add lớp nào.
                   </td>
                 </tr>
@@ -163,6 +184,17 @@ export default function StudentAddRequestsQLLPage({
                           ⏳ Đang chờ vận hành xử lý
                         </span>
                       )}
+                    </td>
+                    <td className={`min-w-36 max-w-64 px-5 py-4 text-xs whitespace-pre-wrap wrap-anywhere ${heading}`}>
+                      {request.is_done && !request.is_cancelled
+                        ? scheduleByClassCode.get(request.ma_lop?.trim().toUpperCase() ?? "") ??
+                          (loadingClassRows ? "Đang tải lịch học…" : "Chưa có lịch học")
+                        : "—"}
+                    </td>
+                    <td className={`min-w-40 max-w-52 px-5 py-4 text-xs whitespace-normal ${muted}`}>
+                      {request.is_done && !request.is_cancelled ? (
+                        <span className={`font-semibold ${reminder}`}>QLL báo lịch cho PH bạn nhé!</span>
+                      ) : "—"}
                     </td>
                     <td className={`max-w-[360px] px-5 py-4 text-xs whitespace-pre-wrap wrap-anywhere ${muted}`}>
                       {request.is_cancelled && request.cancel_reason ? request.cancel_reason : "—"}
