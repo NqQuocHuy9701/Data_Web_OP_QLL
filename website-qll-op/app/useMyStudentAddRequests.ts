@@ -24,7 +24,20 @@ export function formatTimestamp(timestamp: number | string) {
   }).format(date);
 }
 
-export function useMyStudentAddRequests(displayName: string, limit?: number) {
+export function parentNotifiedStorageKey(displayName: string) {
+  return `qll_parent_notified:${displayName.trim().toLowerCase()}`;
+}
+
+export function readParentNotifiedIds(displayName: string): string[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(parentNotifiedStorageKey(displayName)) ?? "[]");
+    return Array.isArray(saved) ? saved.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function useMyStudentAddRequests(displayName: string, limit?: number, { realtime = true } = {}) {
   const [requests, setRequests] = useState<StudentAddRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -72,7 +85,7 @@ export function useMyStudentAddRequests(displayName: string, limit?: number) {
     }
   }, [fetchRequests]);
 
-  useClassScheduleRealtime(loadRequests, { poll: limit === undefined });
+  useClassScheduleRealtime(loadRequests, { poll: limit === undefined, realtime });
 
   return { requests, loading, refreshing, setRefreshing, errorMessage, loadRequests };
 }

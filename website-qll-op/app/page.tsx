@@ -6,6 +6,7 @@ import Papa from "papaparse";
 import LoginScreen from "./LoginScreen";
 import BituWelcome from "./BituWelcome";
 import ClassScheduleCancellationNotice from "./ClassScheduleCancellationNotice";
+import ParentScheduleReminder from "./ParentScheduleReminder";
 import TelegramUsernameNotice from "./TelegramUsernameNotice";
 import Sidebar, { navLabels, type NavKey } from "./Sidebar";
 import Header from "./Header";
@@ -1932,6 +1933,14 @@ const loadData = (forceFresh = false) => {
         />
       )}
 
+      {loginRole === "QLL" && displayName && (
+        <ParentScheduleReminder
+          key={displayName}
+          displayName={displayName}
+          onOpenList={() => setActiveNav("DanhSachAddLopQLL")}
+        />
+      )}
+
       <div
         className={`absolute inset-0 pointer-events-none -z-10 transition-opacity duration-0 ${theme === "dark" ? "opacity-100" : "opacity-0"}`}
       >
@@ -2070,6 +2079,7 @@ const loadData = (forceFresh = false) => {
           />
         ) : loginRole === "QLL" && activeNav === "DanhSachAddLopQLL" ? (
           <StudentAddRequestsQLLPage
+            key={displayName}
             theme={theme}
             displayName={displayName}
             classRows={data}
