@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import DashboardDatePicker from "./DashboardDatePicker";
-import { firstDailyReportDay } from "./classScheduleReportRange";
+import { firstDailyReportDay, firstMonthlyReportDay } from "./classScheduleReportRange";
 
 interface DailyStats {
   day: string;
@@ -300,6 +300,7 @@ function MonthlyClassSchedule({ yearNow, onSessionExpired, panel, control, muted
   }, [year, onSessionExpired]);
 
   const loaded = result?.year === year ? result : undefined;
+  const rows = loaded?.data?.filter((row) => row.day !== firstMonthlyReportDay || row.requests > 0) ?? [];
   const heading = dark ? "bg-[#202b40]" : "bg-slate-100";
   const rowStyle = dark ? "border-white/10 even:bg-white/5" : "border-slate-100 even:bg-slate-50";
   const theme = dark ? "dark" : "light";
@@ -319,34 +320,96 @@ function MonthlyClassSchedule({ yearNow, onSessionExpired, panel, control, muted
       </div>
       {!loaded ? <p className={`text-sm ${muted}`} role="status">Đang tải theo tháng…</p> :
         loaded.error ? <p className={`text-sm ${errorText}`} role="alert">{loaded.error}</p> : (
-          <div className="overflow-x-auto">
-            <table className="w-full whitespace-nowrap text-xs">
-              <thead className={heading}>
-                <tr>
-                  <th scope="col" className="px-2 py-2 text-left">Tháng</th>
-                  {series.map((item) => <th key={item.key} scope="col" className="px-2 py-2 text-right" style={{ color: item[theme] }}>{item.label}</th>)}
-                  <th scope="col" className="px-2 py-2 text-right" style={{ color: pendingTone[theme] }}>Chờ xử lý</th>
-                  <th scope="col" className="px-2 py-2 text-right" style={{ color: series[1][theme] }}>Tỷ lệ Add lớp</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loaded.data?.map((row) => <tr key={row.day} className={`border-b ${rowStyle}`}>
-                  <th scope="row" className="px-2 py-2 text-left font-medium">{row.day.slice(5, 7)}/{row.day.slice(0, 4)}</th>
-                  {series.map((item) => <td key={item.key} className="px-2 py-2 text-right font-semibold tabular-nums"
-                    style={{ color: row[item.key] ? item[theme] : zeroTone[theme] }}>{number.format(row[item.key])}</td>)}
-                  <td className="px-2 py-2 text-right font-semibold tabular-nums"
-                    style={{ color: row.requests > row.added + row.cancelled ? pendingTone[theme] : zeroTone[theme] }}>
-                    {number.format(row.requests - row.added - row.cancelled)}
-                  </td>
-                  <td className="px-2 py-2 text-right font-semibold tabular-nums"
-                    style={{ color: row.added ? series[1][theme] : zeroTone[theme] }}>
-                    {percentage.format(rate(row.added, row.requests))}
-                  </td>
-                </tr>)}
-              </tbody>
-            </table>
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start">
+            <div className="min-w-0 overflow-x-auto">
+              <table className="w-full whitespace-nowrap text-xs">
+                <thead className={heading}>
+                  <tr>
+                    <th scope="col" className="px-2 py-2 text-left">Tháng</th>
+                    {series.map((item) => <th key={item.key} scope="col" className="px-2 py-2 text-right" style={{ color: item[theme] }}>{item.label}</th>)}
+                    <th scope="col" className="px-2 py-2 text-right" style={{ color: pendingTone[theme] }}>Chờ xử lý</th>
+                    <th scope="col" className="px-2 py-2 text-right" style={{ color: series[1][theme] }}>Tỷ lệ Add lớp</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => <tr key={row.day} className={`border-b ${rowStyle}`}>
+                    <th scope="row" className="px-2 py-2 text-left font-medium">{row.day.slice(5, 7)}/{row.day.slice(0, 4)}</th>
+                    {series.map((item) => <td key={item.key} className="px-2 py-2 text-right font-semibold tabular-nums"
+                      style={{ color: row[item.key] ? item[theme] : zeroTone[theme] }}>{number.format(row[item.key])}</td>)}
+                    <td className="px-2 py-2 text-right font-semibold tabular-nums"
+                      style={{ color: row.requests > row.added + row.cancelled ? pendingTone[theme] : zeroTone[theme] }}>
+                      {number.format(row.requests - row.added - row.cancelled)}
+                    </td>
+                    <td className="px-2 py-2 text-right font-semibold tabular-nums"
+                      style={{ color: row.added ? series[1][theme] : zeroTone[theme] }}>
+                      {percentage.format(rate(row.added, row.requests))}
+                    </td>
+                  </tr>)}
+                </tbody>
+              </table>
+            </div>
+            <MonthlyCompletionChart rows={rows} theme={theme} />
           </div>
         )}
     </section>
+  );
+}
+
+const monthlyChartStatuses = [
+  { label: series[1].label, fill: "#21e6a2", light: "#047857", dark: "#53f3bb" },
+  { label: series[2].label, fill: "#ff526f", light: "#be123c", dark: "#ff8095" },
+  { label: "Chờ xử lý", fill: "#ffd43b", ...pendingTone },
+];
+
+function MonthlyCompletionChart({ rows, theme }: { rows: DailyStats[]; theme: "light" | "dark" }) {
+  const [added, cancelled] = monthlyChartStatuses;
+  const surface = theme === "dark" ? "border-white/10 bg-white/[0.03]" : "border-slate-200 bg-slate-50";
+  const track = theme === "dark" ? "bg-white/10" : "bg-slate-200";
+  const separator = theme === "dark" ? "divide-[#1c2333]" : "divide-white";
+  const grid = "grid grid-cols-[3.5rem_minmax(0,1fr)_3.25rem_3.25rem] items-center gap-x-2";
+
+  return (
+    <figure className={`min-w-0 rounded-xl border p-3 ${surface}`}>
+      <figcaption className="mb-2 text-sm font-semibold">Tỷ lệ theo tháng</figcaption>
+      <ul className="mb-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+        {monthlyChartStatuses.map((status) => (
+          <li key={status.label} className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="size-3 rounded-sm" style={{ backgroundColor: status.fill }} />
+            {status.label}
+          </li>
+        ))}
+      </ul>
+      <div className={`${grid} mb-1 text-[11px] font-semibold`} aria-hidden="true">
+        <span className="col-span-2">Tháng</span>
+        <span className="text-right" style={{ color: added[theme] }}>Đã Add</span>
+        <span className="text-right" style={{ color: cancelled[theme] }}>Đã hủy</span>
+      </div>
+      <ul className="space-y-2 text-xs tabular-nums">
+        {rows.map((row) => {
+          const shares = [row.added, row.cancelled, row.requests - row.added - row.cancelled]
+            .map((count) => rate(count, row.requests));
+          const month = `${row.day.slice(5, 7)}/${row.day.slice(0, 4)}`;
+          const summary = row.requests
+            ? monthlyChartStatuses.map((status, index) => `${status.label} ${percentage.format(shares[index])}`).join(" · ")
+            : "Không có yêu cầu";
+          return (
+            <li key={row.day} className={grid}>
+              <span>{month}</span>
+              <div role="img" aria-label={summary} title={summary} className={`flex h-5 divide-x-2 overflow-hidden rounded-full ${track} ${separator}`}>
+                {monthlyChartStatuses.map((status, index) => shares[index] > 0 && (
+                  <span key={status.label} style={{ width: `${shares[index] * 100}%`, backgroundColor: status.fill }} />
+                ))}
+              </div>
+              <span aria-hidden="true" className="text-right font-semibold" style={{ color: row.added ? added[theme] : zeroTone[theme] }}>
+                {percentage.format(shares[0])}
+              </span>
+              <span aria-hidden="true" className="text-right font-semibold" style={{ color: row.cancelled ? cancelled[theme] : zeroTone[theme] }}>
+                {percentage.format(shares[1])}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </figure>
   );
 }
