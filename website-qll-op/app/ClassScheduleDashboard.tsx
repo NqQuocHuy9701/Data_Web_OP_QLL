@@ -326,6 +326,7 @@ function MonthlyClassSchedule({ yearNow, onSessionExpired, panel, control, muted
                   <th scope="col" className="px-2 py-2 text-left">Tháng</th>
                   {series.map((item) => <th key={item.key} scope="col" className="px-2 py-2 text-right" style={{ color: item[theme] }}>{item.label}</th>)}
                   <th scope="col" className="px-2 py-2 text-right" style={{ color: pendingTone[theme] }}>Chờ xử lý</th>
+                  <th scope="col" className="px-2 py-2 text-right" style={{ color: series[1][theme] }}>Tỷ lệ Add lớp</th>
                 </tr>
               </thead>
               <tbody>
@@ -336,6 +337,10 @@ function MonthlyClassSchedule({ yearNow, onSessionExpired, panel, control, muted
                   <td className="px-2 py-2 text-right font-semibold tabular-nums"
                     style={{ color: row.requests > row.added + row.cancelled ? pendingTone[theme] : zeroTone[theme] }}>
                     {number.format(row.requests - row.added - row.cancelled)}
+                  </td>
+                  <td className="px-2 py-2 text-right font-semibold tabular-nums"
+                    style={{ color: row.added ? series[1][theme] : zeroTone[theme] }}>
+                    {percentage.format(rate(row.added, row.requests))}
                   </td>
                 </tr>)}
               </tbody>
