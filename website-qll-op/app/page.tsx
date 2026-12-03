@@ -1143,7 +1143,7 @@ const loadData = (forceFresh = false) => {
 
       setClassScheduleCounts(result.data);
     } catch (error) {
-      console.error("Lỗi tải số lớp đã Add:", error);
+      console.warn("Chưa cập nhật được số lớp đã Add:", error);
     }
   };
 

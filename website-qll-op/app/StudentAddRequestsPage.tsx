@@ -24,6 +24,10 @@ type StatusFilter = "Tất cả" | "Chờ xử lý" | "Đã xếp" | "Đã hủy
 type RequestAction = "done" | "cancel";
 const MAX_CANCEL_REASON_LENGTH = 500;
 const MAX_WAIT_MS = 2 * 60 * 60 * 1000;
+const timestampFormatter = new Intl.DateTimeFormat("vi-VN", {
+  dateStyle: "short",
+  timeStyle: "medium",
+});
 
 interface StudentAddRequestsPageProps {
   theme: "light" | "dark";
@@ -43,10 +47,7 @@ function formatTimestamp(timestamp: number | string) {
   const date = parseTimestamp(timestamp);
   if (Number.isNaN(date.getTime())) return "-";
 
-  return new Intl.DateTimeFormat("vi-VN", {
-    dateStyle: "short",
-    timeStyle: "medium",
-  }).format(date);
+  return timestampFormatter.format(date);
 }
 
 function formatRemainingTime(milliseconds: number) {
@@ -69,7 +70,7 @@ export default function StudentAddRequestsPage({
   const [refreshing, setRefreshing] = useState(false);
   const [success, setSuccess] = useState<{ text: string } | null>(null);
   const actionPending = useRef(false);
-  const loadVersion = useRef(0);
+  const requestsInFlight = useRef<Promise<void> | null>(null);
   const knownRequestIds = useRef<Set<string> | null>(null);
   const [newRequestIds, setNewRequestIds] = useState<Set<string> | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -87,16 +88,16 @@ export default function StudentAddRequestsPage({
   const [cancelReason, setCancelReason] = useState("");
 
   const fetchRequests = useCallback(async () => {
-    const response = await fetch(
-      `/api/class-schedule?view=list&t=${Date.now()}`,
-      { cache: "no-store" },
-    );
-    const result = await response.json();
-
+    const response = await fetch("/api/class-schedule?view=list", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(20_000),
+    });
     if (response.status === 401) {
       onSessionExpired();
+      return null;
     }
 
+    const result = await response.json();
     if (!response.ok || !result.success || !Array.isArray(result.data)) {
       throw new Error(result.error || "Không thể tải danh sách Add lớp.");
     }
@@ -104,34 +105,40 @@ export default function StudentAddRequestsPage({
     return result.data as StudentAddRequest[];
   }, [onSessionExpired]);
 
-  const loadRequests = useCallback(async () => {
-    const version = ++loadVersion.current;
-    try {
-      const data = await fetchRequests();
-      if (version !== loadVersion.current) return;
-      const previousIds = knownRequestIds.current;
-      const ids = new Set(data.map((request) => String(request.id)));
-      knownRequestIds.current = ids;
-      if (previousIds) {
-        const addedIds = new Set([...ids].filter((id) => !previousIds.has(id)));
-        if (addedIds.size > 0) setNewRequestIds(addedIds);
+  const loadRequests = useCallback((afterChange = false): Promise<void> => {
+    const active = requestsInFlight.current;
+    if (active) return afterChange ? active.then(() => loadRequests()) : active;
+
+    const pending = (async () => {
+      try {
+        const data = await fetchRequests();
+        if (data === null) return;
+        const previousIds = knownRequestIds.current;
+        const ids = new Set(data.map((request) => String(request.id)));
+        knownRequestIds.current = ids;
+        if (previousIds) {
+          const addedIds = new Set([...ids].filter((id) => !previousIds.has(id)));
+          if (addedIds.size > 0) setNewRequestIds(addedIds);
+        }
+        setRequests(data);
+        setLastSyncedAt(Date.now());
+        setSyncFailed(false);
+        setErrorMessage("");
+      } catch (error) {
+        setSyncFailed(true);
+        console.warn("Chưa đồng bộ được danh sách HS Add lớp:", error);
+        setErrorMessage(
+          error instanceof Error && error.name !== "TimeoutError"
+            ? error.message
+            : "Tải danh sách Add lớp quá thời gian. Vui lòng bấm Làm mới.",
+        );
+      } finally {
+        setLoading(false);
+        requestsInFlight.current = null;
       }
-      setRequests(data);
-      setLastSyncedAt(Date.now());
-      setSyncFailed(false);
-      setErrorMessage("");
-    } catch (error) {
-      if (version !== loadVersion.current) return;
-      setSyncFailed(true);
-      console.error("Lỗi tải danh sách HS Add lớp:", error);
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "Không thể tải danh sách HS Add lớp.",
-      );
-    } finally {
-      if (version === loadVersion.current) setLoading(false);
-    }
+    })();
+    requestsInFlight.current = pending;
+    return pending;
   }, [fetchRequests]);
 
   const connection = useClassScheduleRealtime(loadRequests);
@@ -240,7 +247,7 @@ export default function StudentAddRequestsPage({
       if (response.status === 409) {
         setConfirmTarget(null);
         setConflictMessage(result.error || "Đơn này đã được xử lý.");
-        await loadRequests();
+        await loadRequests(true);
         await onCountsChanged();
         return;
       }
@@ -251,7 +258,7 @@ export default function StudentAddRequestsPage({
 
       setConfirmTarget(null);
       setSuccess({ text: action === "done" ? "Đã xếp lớp" : "Đã hủy yêu cầu" });
-      await loadRequests();
+      await loadRequests(true);
       await onCountsChanged();
       if (result.notificationWarning) setErrorMessage(result.notificationWarning);
     } catch (error) {
@@ -433,7 +440,7 @@ export default function StudentAddRequestsPage({
               ) : filteredRequests.length === 0 ? (
                 <tr>
                   <td colSpan={12} className={`px-5 py-16 text-center ${muted}`}>
-                    Không có yêu cầu phù hợp.
+                    {syncFailed && lastSyncedAt === null ? "Chưa tải được danh sách yêu cầu." : "Không có yêu cầu phù hợp."}
                   </td>
                 </tr>
               ) : (
