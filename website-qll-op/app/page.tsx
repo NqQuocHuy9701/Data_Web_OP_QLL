@@ -1156,7 +1156,9 @@ const loadData = (forceFresh = false) => {
           : counts;
       });
     } catch (error) {
-      console.error("Lỗi tải số lớp đã Add:", error);
+      if (version === classScheduleCountVersion.current) {
+        console.warn("Chưa cập nhật được số lớp đã Add:", error);
+      }
     }
   }, []);
 
