@@ -208,6 +208,7 @@ export default function Home() {
   const [lastUpdated, setLastUpdated] = useState<string>("");
 
   const [activeNav, setActiveNav] = useState<NavKey>("Giữ Slot");
+  const isClassTable = activeNav === "Đang học" || activeNav === "Khai giảng" || activeNav === "Giữ Slot";
   const navigationFadeRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -496,6 +497,7 @@ export default function Home() {
   const [classScheduleCounts, setClassScheduleCounts] = useState<
     Record<string, number>
   >({});
+  const classScheduleCountVersion = useRef(0);
   const [isHoldingSlot, setIsHoldingSlot] = useState<string | null>(null);
   const [isAddingClass, setIsAddingClass] = useState<string | null>(null);
 
@@ -618,23 +620,26 @@ export default function Home() {
     }
   };
 
+  const holdTimestampsByClass = useMemo(() => {
+    const byClass = new Map<string, number[]>();
+    for (const item of slotHistoryData) {
+      if (item.is_done !== false || item.is_cancelled === true) continue;
+      const timestamp = Number(item.timestamp);
+      const classCodes = new Set([item.ma_lop, item["Mã lớp giữ"], item["Mã lớp"]]);
+      for (const code of classCodes) {
+        if (typeof code !== "string") continue;
+        const timestamps = byClass.get(code);
+        if (timestamps) timestamps.push(timestamp);
+        else byClass.set(code, [timestamp]);
+      }
+    }
+    return byClass;
+  }, [slotHistoryData]);
+
   const getActiveHeldCount = (maLop: string) => {
-    const now = Date.now();
-    const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
-
-    const activeHolds = (slotHistoryData || []).filter((item: any) => {
-      const matchMaLop =
-        item.ma_lop === maLop ||
-        item["Mã lớp giữ"] === maLop ||
-        item["Mã lớp"] === maLop;
-      const notDone = item.is_done === false;
-      const notExpired = now - Number(item.timestamp) < TWENTY_FOUR_HOURS;
-      const notCancelled = item.is_cancelled !== true; // Slot đã thu hồi → nhả lại
-
-      return matchMaLop && notDone && notExpired && notCancelled;
-    });
-
-    return activeHolds.length + (classScheduleCounts[maLop] || 0);
+    const cutoff = Date.now() - 86_400_000;
+    const activeHolds = holdTimestampsByClass.get(maLop)?.filter((timestamp) => timestamp > cutoff).length ?? 0;
+    return activeHolds + (classScheduleCounts[maLop] || 0);
   };
 
   // Ghi nhật ký thao tác (audit). Chạy nền, không chặn luồng chính.
@@ -1126,7 +1131,8 @@ const loadData = (forceFresh = false) => {
     });
   };
 
-  const loadClassScheduleCounts = async () => {
+  const loadClassScheduleCounts = useCallback(async () => {
+    const version = ++classScheduleCountVersion.current;
     try {
       const response = await fetch("/api/class-schedule", {
         cache: "no-store",
@@ -1141,11 +1147,38 @@ const loadData = (forceFresh = false) => {
         throw new Error(result.error || "Không thể tải số lớp đã Add.");
       }
 
-      setClassScheduleCounts(result.data);
+      if (version !== classScheduleCountVersion.current) return;
+      const counts = result.data;
+      setClassScheduleCounts((previous) => {
+        const keys = Object.keys(counts);
+        return keys.length === Object.keys(previous).length && keys.every((key) => counts[key] === previous[key])
+          ? previous
+          : counts;
+      });
     } catch (error) {
       console.error("Lỗi tải số lớp đã Add:", error);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!isLoggedIn || !isClassTable) return;
+
+    const countRefreshMs = 60_000;
+    let lastCountRefresh = 0;
+    const refreshCounts = () => {
+      if (document.visibilityState !== "visible" || Date.now() - lastCountRefresh < countRefreshMs) return;
+      lastCountRefresh = Date.now();
+      void loadClassScheduleCounts();
+    };
+
+    refreshCounts();
+    const timer = window.setInterval(refreshCounts, countRefreshMs);
+    document.addEventListener("visibilitychange", refreshCounts);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshCounts);
+    };
+  }, [isLoggedIn, isClassTable, loadClassScheduleCounts]);
 
   const loadSlotHistory = async (isSilent = false) => {
     if (!isSilent) {
@@ -1188,12 +1221,9 @@ const loadData = (forceFresh = false) => {
     if (isLoggedIn) {
       loadData();
       loadSlotHistory();
-      loadClassScheduleCounts();
 
       const sheetRefreshMs = 30 * 60 * 1000;
-      const countRefreshMs = 60 * 1000;
       let lastSheetRefresh = Date.now();
-      let lastCountRefresh = lastSheetRefresh;
 
       const refreshVisibleData = () => {
         if (document.visibilityState !== "visible") return;
@@ -1202,13 +1232,9 @@ const loadData = (forceFresh = false) => {
           lastSheetRefresh = now;
           void loadData();
         }
-        if (now - lastCountRefresh >= countRefreshMs) {
-          lastCountRefresh = now;
-          void loadClassScheduleCounts();
-        }
       };
 
-      const refreshTimer = window.setInterval(refreshVisibleData, countRefreshMs);
+      const refreshTimer = window.setInterval(refreshVisibleData, 60_000);
       document.addEventListener("visibilitychange", refreshVisibleData);
 
       // LẮNG NGHE REALTIME TỪ SUPABASE
@@ -1912,7 +1938,6 @@ const loadData = (forceFresh = false) => {
     );
   }
 
-  const isClassTable = activeNav === "Đang học" || activeNav === "Khai giảng" || activeNav === "Giữ Slot";
   return (
     <div
       className={`flex h-screen font-vietnam overflow-hidden selection:bg-sky-500/30 relative z-0 transition-colors duration-0 ${theme === "dark" ? "bg-[#070b14] text-slate-300" : "bg-[#F4F7FE] text-slate-700"}`}

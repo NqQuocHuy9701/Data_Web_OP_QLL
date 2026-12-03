@@ -19,25 +19,29 @@ export function useClassScheduleRealtime(
 
   useEffect(() => {
     let active = true;
+    let connected = false;
     let running = false;
     let refreshQueued = false;
     let timer: number | undefined;
+    let lastRefreshAt = 0;
+    const isVisible = () => document.visibilityState === "visible";
 
     const sync = async () => {
-      if (!active || running) return;
+      if (!active || running || !isVisible()) return;
       running = true;
       try {
         do {
           refreshQueued = false;
+          lastRefreshAt = Date.now();
           await refresh();
-        } while (active && refreshQueued);
+        } while (active && refreshQueued && isVisible());
       } finally {
         running = false;
       }
     };
 
     const queueRefresh = () => {
-      if (!active) return;
+      if (!active || !isVisible()) return;
       refreshQueued = true;
       if (!running && timer === undefined) {
         timer = window.setTimeout(() => {
@@ -52,7 +56,8 @@ export function useClassScheduleRealtime(
       .on("broadcast", { event: CLASS_SCHEDULE_CHANGED }, queueRefresh)
       .subscribe((status) => {
         if (!active) return;
-        if (status === "SUBSCRIBED") {
+        connected = status === "SUBSCRIBED";
+        if (connected) {
           setConnection("connected");
           queueRefresh();
         } else {
@@ -60,18 +65,19 @@ export function useClassScheduleRealtime(
         }
       });
 
-    const refreshIfVisible = () => {
-      if (document.visibilityState === "visible") queueRefresh();
-    };
     queueRefresh();
-    const fallback = poll ? window.setInterval(refreshIfVisible, 30_000) : undefined;
-    document.addEventListener("visibilitychange", refreshIfVisible);
+    const fallback = poll ? window.setInterval(() => {
+      // Reconcile occasionally in case an update was saved but its broadcast failed.
+      const interval = connected ? 120_000 : 30_000;
+      if (!running && Date.now() - lastRefreshAt >= interval) queueRefresh();
+    }, 30_000) : undefined;
+    document.addEventListener("visibilitychange", queueRefresh);
 
     return () => {
       active = false;
       window.clearTimeout(timer);
       window.clearInterval(fallback);
-      document.removeEventListener("visibilitychange", refreshIfVisible);
+      document.removeEventListener("visibilitychange", queueRefresh);
       void supabase.removeChannel(channel);
     };
   }, [refresh, poll, topic]);

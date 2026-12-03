@@ -14,14 +14,16 @@ interface StudentAddRequest {
   cancel_reason: string | null;
 }
 
+const timestampFormatter = new Intl.DateTimeFormat("vi-VN", {
+  dateStyle: "short",
+  timeStyle: "medium",
+});
+
 export function formatTimestamp(timestamp: number | string) {
   const date = new Date(Number(timestamp));
   if (Number.isNaN(date.getTime())) return "-";
 
-  return new Intl.DateTimeFormat("vi-VN", {
-    dateStyle: "short",
-    timeStyle: "medium",
-  }).format(date);
+  return timestampFormatter.format(date);
 }
 
 export function parentNotifiedStorageKey(displayName: string) {

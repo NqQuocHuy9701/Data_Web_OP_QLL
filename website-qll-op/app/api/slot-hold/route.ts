@@ -9,6 +9,7 @@ const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "eyJhbGci
 
 // 1. LẤY DANH SÁCH SLOT
 export async function GET(request: Request) {
+  const deadline = AbortSignal.timeout(20_000);
   try {
     // [TỐI ƯU PAYLOAD] Chỉ lấy đúng các cột client dùng (thay cho select=*),
     // giảm kích thước Output. Tất cả cột client đọc đều có mặt ở đây;
@@ -30,6 +31,7 @@ export async function GET(request: Request) {
             "Range-Unit": "items",
           },
           cache: "no-store",
+          signal: deadline,
         },
       );
       if (!res.ok) throw new Error(await res.text());
@@ -59,6 +61,13 @@ export async function GET(request: Request) {
       headers: { ...headers, "Content-Type": "application/json" },
     });
   } catch (err: any) {
+    if (deadline.aborted) {
+      console.warn("Slot history read timed out.");
+      return NextResponse.json(
+        { success: false, error: "Tải lịch sử giữ slot quá thời gian. Vui lòng thử lại." },
+        { status: 504 },
+      );
+    }
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
 }

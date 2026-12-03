@@ -80,6 +80,7 @@ export async function GET(request: Request) {
   const counts: Record<string, number> = Object.create(null);
   const requests: unknown[] = [];
   const pageSize = previewLimit ?? 1000;
+  const deadline = AbortSignal.timeout(15_000);
 
   try {
     if (!isDetailedList) {
@@ -91,6 +92,7 @@ export async function GET(request: Request) {
             Authorization: `Bearer ${supabaseKey}`,
           },
           cache: "no-store",
+          signal: deadline,
         },
       );
 
@@ -136,6 +138,7 @@ export async function GET(request: Request) {
             "Range-Unit": "items",
           },
           cache: "no-store",
+          signal: deadline,
         },
       );
 
@@ -184,6 +187,13 @@ export async function GET(request: Request) {
       data: isDetailedList ? requests : counts,
     });
   } catch (error) {
+    if (deadline.aborted) {
+      console.warn("Class schedule read timed out:", view ?? "counts");
+      return NextResponse.json(
+        { success: false, error: "Tải dữ liệu Add lớp quá thời gian. Vui lòng thử lại." },
+        { status: 504 },
+      );
+    }
     console.error("Failed to load Add lớp counts:", error);
     return NextResponse.json(
       { success: false, error: "Không thể kết nối tới Supabase." },
