@@ -37,7 +37,7 @@ export function readParentNotifiedIds(displayName: string): string[] {
   }
 }
 
-export function useMyStudentAddRequests(displayName: string, limit?: number, { realtime = true } = {}) {
+export function useMyStudentAddRequests(displayName: string, limit?: number) {
   const [requests, setRequests] = useState<StudentAddRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -85,7 +85,7 @@ export function useMyStudentAddRequests(displayName: string, limit?: number, { r
     }
   }, [fetchRequests]);
 
-  useClassScheduleRealtime(loadRequests, { poll: limit === undefined, realtime });
+  useClassScheduleRealtime(loadRequests, { poll: limit === undefined });
 
   return { requests, loading, refreshing, setRefreshing, errorMessage, loadRequests };
 }
