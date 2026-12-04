@@ -12,6 +12,51 @@ interface DailyStats {
   cancelled: number;
 }
 
+type ReportSnapshot = {
+  data: DailyStats[];
+  last_synced_at: string | null;
+  coverage_start: string | null;
+  shifts: string[];
+  teams: string[];
+  employees: string[];
+  monthly?: ReportSnapshot;
+};
+
+export function createClassScheduleReportLoader() {
+  const cache = new Map<string, { expiresAt: number; request: Promise<ReportSnapshot | null> }>();
+  let refreshAfter = 0;
+  const load = (query: string) => {
+    const now = Date.now();
+    const previous = cache.get(query);
+    if (previous && previous.expiresAt > now) return previous.request;
+    for (const [key, entry] of cache) {
+      if (entry.expiresAt <= now) cache.delete(key);
+    }
+    const request = (async () => {
+      const response = await fetch(`/api/class-schedule/stats?${query}`);
+      if (response.status === 401) return null;
+      const body = await response.json();
+      if (!response.ok || !Array.isArray(body.data)) throw new Error(body.error || "Chưa tải được thống kê.");
+      return body as ReportSnapshot;
+    })();
+    cache.set(query, { expiresAt: now + 5 * 60_000, request });
+    void request.then(
+      (data) => { if (data === null && cache.get(query)?.request === request) cache.delete(query); },
+      () => { if (cache.get(query)?.request === request) cache.delete(query); },
+    );
+    return request;
+  };
+  return Object.assign(load, {
+    refreshDeadline: () => refreshAfter,
+    invalidate: (query: string) => {
+      if (Date.now() < refreshAfter) return false;
+      refreshAfter = Date.now() + 15_000;
+      cache.delete(query);
+      return true;
+    },
+  });
+}
+
 const series = [
   { key: "requests", label: "Yêu cầu mới", total: "Tổng yêu cầu", light: "#0284c7", dark: "#38bdf8" },
   { key: "added", label: "Đã Add lớp", total: "Đã Add lớp", light: "#047857", dark: "#34d399" },
@@ -23,6 +68,11 @@ const zeroTone = { light: "#64748b", dark: "#94a3b8" };
 const number = new Intl.NumberFormat("vi-VN");
 const percentage = new Intl.NumberFormat("vi-VN", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const vietnamDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Ho_Chi_Minh", year: "numeric", month: "2-digit", day: "2-digit" });
+const vietnamDateTime = new Intl.DateTimeFormat("vi-VN", {
+  timeZone: "Asia/Ho_Chi_Minh",
+  dateStyle: "short",
+  timeStyle: "short",
+});
 const dayMs = 86_400_000;
 const maxDailyDays = 31;
 const offsetDay = (day: string, offset: number) => new Date(Date.parse(day + "T00:00:00Z") + offset * dayMs).toISOString().slice(0, 10);
@@ -52,48 +102,63 @@ function downloadCsv(rows: DailyStats[], start: string, end: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
-export default function ClassScheduleDashboard({ theme, onSessionExpired }: {
+export default function ClassScheduleDashboard({ theme, onSessionExpired, loadReport }: {
   theme: "light" | "dark";
   onSessionExpired: () => void;
+  loadReport: ReturnType<typeof createClassScheduleReportLoader>;
 }) {
   const [{ start, end }, setRange] = useState(recentWeek);
-  const [result, setResult] = useState<{ key: string; data: DailyStats[]; start: string; end: string }>();
+  const [result, setResult] = useState<ReportSnapshot & { key: string; start: string; end: string }>();
   const [failure, setFailure] = useState<{ key: string; message: string }>();
   const [revision, setRevision] = useState(0);
   const today = vietnamDate.format(new Date());
+  const yearNow = Number(today.slice(0, 4));
+  const [year, setYear] = useState(yearNow);
+  const [filters, setFilters] = useState({ shift: "", team: "", employee: "" });
+  const [refreshDeadline, setRefreshDeadline] = useState(loadReport.refreshDeadline);
+  useEffect(() => {
+    if (!refreshDeadline) return;
+    const timer = window.setTimeout(() => setRefreshDeadline(0), Math.max(0, refreshDeadline - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [refreshDeadline]);
+  const filterQuery = new URLSearchParams(Object.entries(filters).filter(([, value]) => value)).toString();
+  const dailyQuery = `start=${start}&end=${end}&year=${year}${filterQuery ? `&${filterQuery}` : ""}`;
+  const refreshReport = (query: string, update: () => void) => {
+    if (!loadReport.invalidate(query)) return;
+    setRefreshDeadline(loadReport.refreshDeadline());
+    update();
+  };
   const latestEnd = offsetDay(start, maxDailyDays - 1);
   const days = (Date.parse(end + "T00:00:00Z") - Date.parse(start + "T00:00:00Z")) / dayMs + 1;
   const valid = days >= 1 && days <= maxDailyDays && start >= firstDailyReportDay && end <= today;
-  const requestKey = `${start}/${end}/${revision}`;
+  const requestKey = `${dailyQuery}/${revision}`;
   const loaded = result?.key === requestKey ? result : undefined;
-  const rows = result?.data ?? [];
+  const rows = loaded?.data ?? [];
   const error = failure?.key === requestKey ? failure.message : undefined;
   const loading = valid && !loaded && !error;
 
   useEffect(() => {
-    const controller = new AbortController();
     if (!valid) return;
+    let active = true;
     async function load() {
       try {
-        const response = await fetch(`/api/class-schedule/stats?start=${start}&end=${end}`, { signal: controller.signal });
-        if (controller.signal.aborted) return;
-        if (response.status === 401) {
+        const snapshot = await loadReport(dailyQuery);
+        if (!active) return;
+        if (snapshot === null) {
           onSessionExpired();
           return;
         }
-        const result = await response.json();
-        if (!response.ok || !Array.isArray(result.data)) throw new Error(result.error || "Chưa tải được thống kê.");
-        if (!controller.signal.aborted) setResult({ key: requestKey, data: result.data, start, end });
+        setResult({ ...snapshot, key: requestKey, start, end });
       } catch (problem) {
-        if (!controller.signal.aborted) setFailure({
+        if (active) setFailure({
           key: requestKey,
           message: problem instanceof Error ? problem.message : "Chưa tải được thống kê.",
         });
       }
     }
     void load();
-    return () => controller.abort();
-  }, [start, end, valid, requestKey, onSessionExpired]);
+    return () => { active = false; };
+  }, [start, end, valid, requestKey, dailyQuery, onSessionExpired, loadReport]);
 
   const totals = rows.reduce((acc, row) => ({
     requests: acc.requests + row.requests,
@@ -127,6 +192,10 @@ export default function ClassScheduleDashboard({ theme, onSessionExpired }: {
       style={{ colorScheme: theme }}>
       <div className="w-full min-w-0">
         <p className={`text-sm ${muted}`}>Thống kê theo ngày tạo yêu cầu (giờ Việt Nam)</p>
+        <p className={`mt-1 text-sm ${muted}`}>
+          Số liệu cập nhật định kỳ lúc 08:30 | 10:00 | 12:00 | 14:00 | 17:00 | 22:00. Khóa sổ lúc 00:10.
+          {loaded?.last_synced_at && ` Cập nhật gần nhất lúc ${vietnamDateTime.format(new Date(loaded.last_synced_at))}.`}
+        </p>
 
         <div className={`my-4 flex flex-wrap items-end gap-2.5 text-sm ${muted}`}>
           <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto">
@@ -136,7 +205,17 @@ export default function ClassScheduleDashboard({ theme, onSessionExpired }: {
               onChange={(date) => setRange({ start, end: date })} alignEnd />
           </div>
           <button type="button" className={control} onClick={() => setRange(recentWeek())}>7 ngày gần nhất</button>
-          <button type="button" className={control} onClick={() => setRevision((value) => value + 1)} disabled={!valid || loading}>Làm mới</button>
+          {([["shift", "Ca", result?.shifts, result?.monthly?.shifts], ["team", "Team", result?.teams, result?.monthly?.teams], ["employee", "Nhân sự", result?.employees, result?.monthly?.employees]] as const)
+            .map(([key, label, dailyOptions, monthlyOptions]) => (
+              <select key={key} aria-label={label} className={control} value={filters[key]}
+                onChange={(event) => setFilters({ ...filters, [key]: event.target.value })}>
+                <option value="">{label} · Tất cả</option>
+                {[...new Set([...(dailyOptions ?? []), ...(monthlyOptions ?? []), filters[key]].filter(Boolean))].map((option) =>
+                  <option key={option} value={option}>{option}</option>)}
+              </select>
+            ))}
+          <button type="button" className={control} onClick={() => refreshReport(dailyQuery, () => setRevision((value) => value + 1))}
+            disabled={!valid || loading || Boolean(refreshDeadline)}>Tải lại dữ liệu</button>
           {valid && <span className="ml-auto flex h-[38px] items-center tabular-nums">{number.format(days)} ngày</span>}
         </div>
 
@@ -144,8 +223,9 @@ export default function ClassScheduleDashboard({ theme, onSessionExpired }: {
           {!valid ? <p role="alert" className={errorText}>Chọn tối đa {maxDailyDays} ngày từ {displayDate(firstDailyReportDay)} đến hôm nay.</p>
             : error ? <p role="alert" className={errorText}>{error}</p>
             : loading ? <p role="status" className={muted}>Đang tải thống kê…</p> : null}
-          {result && (
-            <p className={muted}>Số liệu đang hiển thị từ {displayDate(result.start)} đến {displayDate(result.end)}.</p>
+          {loaded && !loaded.coverage_start && <p className={muted}>Chưa có ngày nào được khóa sổ.</p>}
+          {loaded?.coverage_start && loaded.coverage_start > start && (
+            <p className={muted}>Dữ liệu đã chốt có từ {displayDate(loaded.coverage_start)}.</p>
           )}
         </div>
         <div aria-busy={loading}>
@@ -153,7 +233,7 @@ export default function ClassScheduleDashboard({ theme, onSessionExpired }: {
               {metrics.map((item) => (
                 <div key={item.key} className={panel}>
                   <dt className={`text-sm font-semibold ${muted}`}>{item.total}</dt>
-                  <dd className="mt-1 text-3xl font-semibold tabular-nums" style={{ color: item.color }}>{result ? number.format(totals[item.key]) : "—"}</dd>
+                  <dd className="mt-1 text-3xl font-semibold tabular-nums" style={{ color: item.color }}>{loaded?.data.length ? number.format(totals[item.key]) : "—"}</dd>
                 </div>
               ))}
             </dl>
@@ -225,7 +305,7 @@ export default function ClassScheduleDashboard({ theme, onSessionExpired }: {
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <h2 id="daily-table" className="font-bold">Chi tiết theo ngày</h2>
                   <button type="button" className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${surface} ${dark ? "text-sky-300 hover:bg-white/10" : "text-sky-700 hover:bg-sky-50"}`}
-                    disabled={!valid || !loaded || Boolean(error)}
+                    disabled={!valid || !loaded?.data.length || Boolean(error)}
                     onClick={() => downloadCsv(rows, start, end)}>Tải CSV</button>
                 </div>
                 <div className="h-60 overflow-auto [scrollbar-gutter:stable] sm:h-64">
@@ -257,50 +337,27 @@ export default function ClassScheduleDashboard({ theme, onSessionExpired }: {
               </section>
             </div>
         </div>
-        <MonthlyClassSchedule yearNow={Number(today.slice(0, 4))} onSessionExpired={onSessionExpired}
-          panel={panel} control={control} muted={muted} errorText={errorText} dark={dark} />
+        <MonthlyClassSchedule yearNow={yearNow} year={year} setYear={setYear} snapshot={loaded?.monthly}
+          loading={loading} error={error} panel={panel} control={control} muted={muted} errorText={errorText} dark={dark} />
       </div>
     </div>
   );
 }
 
-function MonthlyClassSchedule({ yearNow, onSessionExpired, panel, control, muted, errorText, dark }: {
+function MonthlyClassSchedule({ yearNow, year, setYear, snapshot, loading, error, panel, control, muted, errorText, dark }: {
   yearNow: number;
-  onSessionExpired: () => void;
+  year: number;
+  setYear: (year: number) => void;
+  snapshot?: ReportSnapshot;
+  loading: boolean;
+  error?: string;
   panel: string;
   control: string;
   muted: string;
   errorText: string;
   dark: boolean;
 }) {
-  const [year, setYear] = useState(yearNow);
-  const [result, setResult] = useState<{ year: number; data?: DailyStats[]; error?: string }>();
-
-  useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
-      try {
-        const response = await fetch(`/api/class-schedule/stats?year=${year}`, { signal: controller.signal });
-        if (controller.signal.aborted) return;
-        if (response.status === 401) {
-          onSessionExpired();
-          return;
-        }
-        const body = await response.json();
-        if (!response.ok || !Array.isArray(body.data)) throw new Error(body.error || "Chưa tải được thống kê theo tháng.");
-        if (!controller.signal.aborted) setResult({ year, data: body.data });
-      } catch (problem) {
-        if (!controller.signal.aborted) setResult({
-          year, error: problem instanceof Error ? problem.message : "Chưa tải được thống kê theo tháng.",
-        });
-      }
-    }
-    void load();
-    return () => controller.abort();
-  }, [year, onSessionExpired]);
-
-  const loaded = result?.year === year ? result : undefined;
-  const rows = loaded?.data?.filter((row) => row.day !== firstMonthlyReportDay || row.requests > 0) ?? [];
+  const rows = snapshot?.data.filter((row) => row.day !== firstMonthlyReportDay || row.requests > 0) ?? [];
   const heading = dark ? "bg-[#202b40]" : "bg-slate-100";
   const rowStyle = dark ? "border-white/10 even:bg-white/5" : "border-slate-100 even:bg-slate-50";
   const theme = dark ? "dark" : "light";
@@ -318,8 +375,8 @@ function MonthlyClassSchedule({ yearNow, onSessionExpired, panel, control, muted
           </select>
         </label>
       </div>
-      {!loaded ? <p className={`text-sm ${muted}`} role="status">Đang tải theo tháng…</p> :
-        loaded.error ? <p className={`text-sm ${errorText}`} role="alert">{loaded.error}</p> : (
+      {loading ? <p className={`text-sm ${muted}`} role="status">Đang tải theo tháng…</p> :
+        error ? <p className={`text-sm ${errorText}`} role="alert">{error}</p> : (
           <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start">
             <div className="min-w-0 overflow-x-auto">
               <table className="w-full whitespace-nowrap text-xs">

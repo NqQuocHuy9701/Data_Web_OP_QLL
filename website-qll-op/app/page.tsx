@@ -24,7 +24,7 @@ import StudentAddRequestsQLLPage from "./StudentAddRequestsQLLPage";
 import ErrorPopup from "./ErrorPopup";
 import MainDataTable from "./MainDataTable";
 import Dashboard from "./Dashboard";
-import ClassScheduleDashboard from "./ClassScheduleDashboard";
+import ClassScheduleDashboard, { createClassScheduleReportLoader } from "./ClassScheduleDashboard";
 import MyDashboard from "./MyDashboard";
 import ConfirmDialog from "./ConfirmDialog";
 import AuditLog from "./AuditLog";
@@ -114,6 +114,7 @@ function getRecentVNDates(days: number, now = new Date()): string[] {
 
 export default function Home() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const loadClassScheduleReport = useMemo(() => isLoggedIn ? createClassScheduleReportLoader() : undefined, [isLoggedIn]);
   const [loginRole, setLoginRole] = useState<"QLL" | "Admin">("QLL");
   const [filterHistoryStatus, setFilterHistoryStatus] = useState("Tất cả");
   const [namecode, setNamecode] = useState("");
@@ -2110,8 +2111,8 @@ const loadData = (forceFresh = false) => {
             slotHistoryData={slotHistoryData}
             theme={theme}
           />
-        ) : loginRole === "Admin" && activeNav === "ClassScheduleDashboard" ? (
-          <ClassScheduleDashboard theme={theme} onSessionExpired={handleAdminSessionExpired} />
+        ) : loginRole === "Admin" && activeNav === "ClassScheduleDashboard" && loadClassScheduleReport ? (
+          <ClassScheduleDashboard theme={theme} onSessionExpired={handleAdminSessionExpired} loadReport={loadClassScheduleReport} />
         ) : loginRole === "Admin" && activeNav === "LichSuSlotAdmin" ? (
           <div
             key="LichSuSlotAdmin"
