@@ -131,24 +131,16 @@ export default function Home() {
   const [showBituWelcome, setShowBituWelcome] = useState(false);
   const finishBituWelcome = useCallback(() => setShowBituWelcome(false), []);
 
-  useEffect(() => {
-    if (!isLoggedIn) return;
-
-    const handleVisibilityChange = () => {
-      setShowBituWelcome(document.visibilityState === "visible");
-    };
-    const handlePageShow = (event: PageTransitionEvent) => {
-      if (event.persisted && document.visibilityState === "visible") {
-        setShowBituWelcome(true);
-      }
-    };
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    window.addEventListener("pageshow", handlePageShow);
-    return () => {
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-      window.removeEventListener("pageshow", handlePageShow);
-    };
-  }, [isLoggedIn]);
+  const showBituWelcomeOnce = useCallback(() => {
+    try {
+      const key = "qll_bitu_welcome_shown";
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {
+      return;
+    }
+    setShowBituWelcome(true);
+  }, []);
 
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [filterTeam, setFilterTeam] = useState("Tất cả");
@@ -576,7 +568,7 @@ export default function Home() {
               localStorage.setItem("qll_logged_user", JSON.stringify(adminUser));
               setAdminUsername(result.username);
               setTeamLead("Admin hệ thống");
-              setShowBituWelcome(true);
+              showBituWelcomeOnce();
               setIsLoggedIn(true);
             })
             .catch((error) => {
@@ -589,14 +581,14 @@ export default function Home() {
           setLoginRole("QLL");
           setActiveNav("TrangCuaToi"); // QLL vào thẳng Trang của tôi
           setShowUsernameNotice(true);
-          setShowBituWelcome(true);
+          showBituWelcomeOnce();
           setIsLoggedIn(true);
         }
       } catch (e) {
         console.error(e);
       }
     }
-  }, []);
+  }, [showBituWelcomeOnce]);
 
   const checkIsExpired = (timeString: string) => {
     try {
@@ -962,7 +954,7 @@ export default function Home() {
       localStorage.setItem("qll_logged_user", JSON.stringify(userData));
       setActiveNav("TrangCuaToi"); // QLL vào thẳng Trang của tôi
       setShowUsernameNotice(true);
-      setShowBituWelcome(true);
+      showBituWelcomeOnce();
       setIsLoggedIn(true);
     } else {
       if (!adminUsername.trim() || !adminPassword.trim()) {
@@ -997,7 +989,7 @@ export default function Home() {
         };
         localStorage.setItem("qll_logged_user", JSON.stringify(userData));
         setTeamLead("Admin hệ thống");
-        setShowBituWelcome(true);
+        showBituWelcomeOnce();
         setIsLoggedIn(true);
       } catch (err) {
         setLoginError("Lỗi kết nối khi xác thực Admin!");
