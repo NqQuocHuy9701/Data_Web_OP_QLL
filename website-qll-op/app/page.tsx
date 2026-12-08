@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffe
 import Image from "next/image";
 import Papa from "papaparse";
 import LoginScreen from "./LoginScreen";
+import { SESSION_VERSION } from "./sessionVersion";
 import BituWelcome from "./BituWelcome";
 import ClassScheduleCancellationNotice from "./ClassScheduleCancellationNotice";
 import TelegramUsernameNotice from "./TelegramUsernameNotice";
@@ -545,6 +546,10 @@ export default function Home() {
     if (savedUser) {
       try {
         const parsed = JSON.parse(savedUser);
+        if (parsed.sessionVersion !== SESSION_VERSION) {
+          localStorage.removeItem("qll_logged_user");
+          return;
+        }
         if (parsed.role === "Admin") {
           setLoginRole("Admin");
           setAdminUsername(parsed.namecode || "");
@@ -561,6 +566,7 @@ export default function Home() {
               }
 
               const adminUser = {
+                sessionVersion: SESSION_VERSION,
                 namecode: result.username,
                 teamLead: "Admin hệ thống",
                 role: "Admin",
@@ -947,6 +953,7 @@ export default function Home() {
       }
       setAdminUsername("");
       const userData = {
+        sessionVersion: SESSION_VERSION,
         namecode: namecode.trim(),
         teamLead: teamLead.trim(),
         role: "QLL",
@@ -983,6 +990,7 @@ export default function Home() {
 
         setNamecode("");
         const userData = {
+          sessionVersion: SESSION_VERSION,
           namecode: result.username,
           teamLead: "Admin hệ thống",
           role: "Admin",

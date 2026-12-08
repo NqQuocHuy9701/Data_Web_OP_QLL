@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { getAdminSessionUsername } from "../_lib/admin-session";
+import { SESSION_VERSION } from "../../sessionVersion";
 import {
   QLL_NOTICE_EVENT,
   QLL_NOTICE_MAX_BYTES,
@@ -65,7 +66,8 @@ function namecode(value: unknown) {
 function sign(purpose: "browser" | "topic", value: string) {
   const secret = process.env.ADMIN_SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!secret) throw new Error("QLL notices signing key is unconfigured");
-  return createHmac("sha256", secret).update(`qll-notices:${purpose}:${value}`).digest("hex");
+  const scope = purpose === "browser" ? `browser:${SESSION_VERSION}` : purpose;
+  return createHmac("sha256", secret).update(`qll-notices:${scope}:${value}`).digest("hex");
 }
 
 function topicFor(recipient: string) {

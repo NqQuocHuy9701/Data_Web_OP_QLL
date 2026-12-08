@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { SESSION_VERSION } from "../../sessionVersion";
 
 export const ADMIN_SESSION_COOKIE = "qll_admin_session";
 
@@ -17,6 +18,7 @@ export function createAdminSessionToken(username: string) {
   const payload = Buffer.from(
     JSON.stringify({
       username,
+      sessionVersion: SESSION_VERSION,
     }),
   ).toString("base64url");
   const signature = createHmac("sha256", secret)
@@ -61,6 +63,8 @@ export function getAdminSessionUsername(request: Request) {
       typeof session !== "object" ||
       session === null ||
       !("username" in session) ||
+      !("sessionVersion" in session) ||
+      session.sessionVersion !== SESSION_VERSION ||
       typeof session.username !== "string" ||
       !session.username
     ) {
