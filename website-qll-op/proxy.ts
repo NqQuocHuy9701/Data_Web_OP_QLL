@@ -1,8 +1,12 @@
-// Set to false and redeploy after Vận hành announces that the site can reopen.
-const maintenanceEnabled = true;
+import { ADMIN_SESSION_COOKIE, getAdminSessionUsername } from "./app/api/_lib/admin-session";
+import { getSiteMaintenance } from "./app/api/_lib/site-maintenance";
+import { QLL_NOTICE_SESSION_COOKIE } from "./app/qllNotices";
+import { MAINTENANCE_GUIDANCE, MAINTENANCE_NOTICE, SITE_MAINTENANCE_API, SITE_MAINTENANCE_NOTICE, SITE_MAINTENANCE_OWNER, SITE_MAINTENANCE_RECOVERY } from "./app/siteMaintenance";
+import { BROWSER_USER_KEY } from "./app/browserSession";
+
 const illustrationPath = "/bitu/bitu-wink-still.webp";
 
-const maintenanceNotice = `<!doctype html>
+const maintenanceNotice = (isOwner: boolean) => `<!doctype html>
 <html lang="vi">
 <head>
   <meta charset="utf-8">
@@ -97,36 +101,66 @@ const maintenanceNotice = `<!doctype html>
       font-weight: 800;
     }
     #thanks span { font-size: 1.45em; line-height: 1; }
+    .admin-link { display: block; width: fit-content; margin: 18px auto 0; color: #19528d; font-size: 14px; font-weight: 650; text-underline-offset: 3px; }
   </style>
 </head>
 <body>
   <section role="alertdialog" aria-modal="true" aria-labelledby="title" aria-describedby="notice guidance thanks">
     <img class="illustration" src="${illustrationPath}" alt="" width="240" height="240">
     <h1 id="title">Thông báo <strong>Update</strong> hệ thống !!</h1>
-    <p id="notice">Hiện tại hệ thống đang được update dữ liệu từ DB</p>
+    <p id="notice">${MAINTENANCE_NOTICE}</p>
     <div class="guidance" id="guidance">
       <span class="info-icon" aria-hidden="true">i</span>
-      <p>Tạm thời anh/chị tạm ngưng sử dụng website đến khi có thông báo mới từ Vận hành ạ !</p>
+      <p>${MAINTENANCE_GUIDANCE}</p>
     </div>
     <p id="thanks">Cảm ơn anh/chị! <span aria-hidden="true">♡</span></p>
+    <a class="admin-link" href="${SITE_MAINTENANCE_RECOVERY}">Đăng nhập quản trị</a>
   </section>
-  <script>localStorage.removeItem("qll_logged_user");</script>
+  <script>
+    try {
+      const key = "${BROWSER_USER_KEY}";
+      const tab = JSON.parse(sessionStorage.getItem(key) || "null");
+      if (!(${isOwner} && tab?.role === "Admin" && tab?.namecode === "${SITE_MAINTENANCE_OWNER}")) sessionStorage.setItem(key, "null");
+      ${isOwner ? "" : "localStorage.removeItem(key);"}
+    } catch {}
+  </script>
 </body>
 </html>`;
 
-export function proxy(request: Request) {
-  if (!maintenanceEnabled) return;
-
+export async function proxy(request: Request) {
   const { pathname } = new URL(request.url);
-  if (pathname === illustrationPath && (request.method === "GET" || request.method === "HEAD")) return;
+  const isRead = request.method === "GET" || request.method === "HEAD";
+  if (
+    pathname === SITE_MAINTENANCE_API ||
+    (pathname === "/api/login" && request.method === "POST") ||
+    (isRead && (pathname === illustrationPath || pathname === SITE_MAINTENANCE_RECOVERY))
+  ) return;
+
+  const isOwner = getAdminSessionUsername(request) === SITE_MAINTENANCE_OWNER;
+  const noticeRequested = isRead && pathname === SITE_MAINTENANCE_NOTICE;
+  if (isOwner && !noticeRequested) return;
 
   const isApi = /^\/api(?:\/|$)/.test(pathname);
   const headers = new Headers({ "Cache-Control": "no-store" });
-  for (const cookie of [ADMIN_SESSION_COOKIE, QLL_NOTICE_SESSION_COOKIE]) {
-    headers.append("Set-Cookie", `${cookie}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`);
+  try {
+    if (!(await getSiteMaintenance())) {
+      if (noticeRequested) return new Response(null, { status: 307, headers: { Location: "/", "Cache-Control": "no-store" } });
+      return;
+    }
+  } catch {
+    const error = "Chưa kiểm tra được trạng thái hệ thống. Vui lòng tải lại sau.";
+    return isApi
+      ? Response.json({ error }, { status: 503, headers })
+      : new Response(request.method === "HEAD" ? null : error, { status: 503, headers });
   }
 
-  if (isApi || (request.method !== "GET" && request.method !== "HEAD")) {
+  if (!isOwner) {
+    for (const cookie of [ADMIN_SESSION_COOKIE, QLL_NOTICE_SESSION_COOKIE]) {
+      headers.append("Set-Cookie", `${cookie}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`);
+    }
+  }
+
+  if (isApi || !isRead) {
     return Response.json(
       { error: "Hệ thống đang cập nhật và đồng bộ dữ liệu." },
       { status: 503, headers },
@@ -134,10 +168,12 @@ export function proxy(request: Request) {
   }
 
   headers.set("Content-Type", "text/html; charset=utf-8");
-  return new Response(request.method === "HEAD" ? null : maintenanceNotice, {
+  return new Response(request.method === "HEAD" ? null : maintenanceNotice(isOwner), {
     status: 503,
     headers,
   });
 }
-import { ADMIN_SESSION_COOKIE } from "./app/api/_lib/admin-session";
-import { QLL_NOTICE_SESSION_COOKIE } from "./app/qllNotices";
+
+export const config = {
+  matcher: ["/((?!_next/static/).*)"],
+};

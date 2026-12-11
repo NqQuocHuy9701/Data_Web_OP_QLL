@@ -1,9 +1,12 @@
 "use client";
 
 import React from "react";
+import MaintenanceControl from "./MaintenanceControl";
+import { SITE_MAINTENANCE_OWNER } from "./siteMaintenance";
 
 interface AdminManagementProps {
   theme: "light" | "dark";
+  adminUsername: string;
   newAdminUser: string;
   setNewAdminUser: (val: string) => void;
   newAdminPass: string;
@@ -11,12 +14,13 @@ interface AdminManagementProps {
   adminAddError: string;
   setAdminAddError: (val: string) => void;
   adminAddSuccess: string;
-  adminList: { username: string; pass: string }[];
+  adminList: { username: string }[];
   handleAddAdminSubmit: (e: React.FormEvent) => void;
 }
 
 export default function AdminManagement({
   theme,
+  adminUsername,
   newAdminUser,
   setNewAdminUser,
   newAdminPass,
@@ -28,8 +32,14 @@ export default function AdminManagement({
   handleAddAdminSubmit,
 }: AdminManagementProps) {
   return (
+    <>
+    {adminUsername === SITE_MAINTENANCE_OWNER && (
+      <div className="mx-auto mb-6 w-full max-w-[960px]">
+        <MaintenanceControl theme={theme} />
+      </div>
+    )}
     <div
-      className={`max-w-xl mx-auto rounded-3xl p-8 shadow-sm border transition-colors duration-0 ${theme === "dark" ? "bg-[#151b2b]" : "bg-white border-slate-100"}`}
+      className={`w-full max-w-xl mx-auto rounded-3xl p-8 shadow-sm border transition-colors duration-0 ${theme === "dark" ? "bg-[#151b2b]" : "bg-white border-slate-100"}`}
     >
       <div className="flex items-center gap-3 mb-6">
         <div
@@ -134,5 +144,6 @@ export default function AdminManagement({
         </div>
       </div>
     </div>
+    </>
   );
 }

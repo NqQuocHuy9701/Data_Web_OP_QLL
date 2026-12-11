@@ -13,6 +13,7 @@
     "deploy:vinext": "vinext-cloudflare deploy"
   },
   "dependencies": {
+    "@fontsource-variable/roboto-slab": "^5.3.1",
     "@lottiefiles/dotlottie-react": "^0.20.0",
     "@supabase/supabase-js": "^2.119.2",
     "@vinext/cloudflare": "^1.4.0",

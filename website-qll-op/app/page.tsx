@@ -4,6 +4,9 @@ import React, { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffe
 import Image from "next/image";
 import Papa from "papaparse";
 import LoginScreen from "./LoginScreen";
+import { clearBrowserUser, readBrowserUser, saveBrowserUser } from "./browserSession";
+import { useMaintenanceMonitor } from "./MaintenanceMonitor";
+import { SITE_MAINTENANCE_OWNER } from "./siteMaintenance";
 import { SESSION_VERSION } from "./sessionVersion";
 import BituWelcome from "./BituWelcome";
 import ClassScheduleCancellationNotice from "./ClassScheduleCancellationNotice";
@@ -124,6 +127,7 @@ export default function Home() {
   const [showErrorPopup, setShowErrorPopup] = useState(false);
 
   const [adminUsername, setAdminUsername] = useState("");
+  useMaintenanceMonitor(isLoggedIn ? loginRole === "Admin" && adminUsername === SITE_MAINTENANCE_OWNER : null);
   const [adminPassword, setAdminPassword] = useState("");
   const [loginError, setLoginError] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
@@ -158,22 +162,16 @@ export default function Home() {
     localStorage.setItem("qll_theme", newTheme);
   };
 
-  const [adminList, setAdminList] = useState<
-    { username: string; pass: string }[]
-  >([{ username: "op_vanhanh", pass: "vhvuihoc123" }]);
+  const [adminList, setAdminList] = useState<{ username: string }[]>([]);
   const [newAdminUser, setNewAdminUser] = useState("");
   const [newAdminPass, setNewAdminPass] = useState("");
   const [adminAddSuccess, setAdminAddSuccess] = useState("");
   const [adminAddError, setAdminAddError] = useState("");
 
-  const fetchAdminsFromSupabase = async () => {
+  const fetchAdminList = async () => {
     try {
-      const { data, error } = await supabase
-        .from("admins")
-        .select("username, pass");
-      if (!error && data && data.length > 0) {
-        setAdminList(data);
-      }
+      const response = await fetch("/api/admin", { cache: "no-store" });
+      if (response.ok) setAdminList(await response.json());
     } catch (err) {
       console.error("Lỗi tải danh sách admin:", err);
     }
@@ -193,15 +191,14 @@ export default function Home() {
     return `${hours} giờ ${minutes} phút`;
   };
 
-  useEffect(() => {
-    fetchAdminsFromSupabase();
-  }, []);
-
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<string>("");
 
   const [activeNav, setActiveNav] = useState<NavKey>("Giữ Slot");
+  useEffect(() => {
+    if (isLoggedIn && loginRole === "Admin" && activeNav === "QuanTriAdmin") void fetchAdminList();
+  }, [isLoggedIn, loginRole, activeNav]);
   const isClassTable = activeNav === "Đang học" || activeNav === "Khai giảng" || activeNav === "Giữ Slot";
   const navigationFadeRef = useRef<HTMLDivElement>(null);
 
@@ -542,12 +539,13 @@ export default function Home() {
       }
     }
 
-    const savedUser = localStorage.getItem("qll_logged_user");
+    const savedUser = readBrowserUser();
     if (savedUser) {
       try {
         const parsed = JSON.parse(savedUser);
+        if (!parsed) return;
         if (parsed.sessionVersion !== SESSION_VERSION) {
-          localStorage.removeItem("qll_logged_user");
+          clearBrowserUser();
           return;
         }
         if (parsed.role === "Admin") {
@@ -560,7 +558,7 @@ export default function Home() {
             .then(async (response) => {
               const result = await response.json();
               if (!response.ok || !result.success || !result.username) {
-                localStorage.removeItem("qll_logged_user");
+                clearBrowserUser();
                 setLoginError("Phiên Admin đã hết hạn. Vui lòng đăng nhập lại.");
                 return;
               }
@@ -571,9 +569,12 @@ export default function Home() {
                 teamLead: "Admin hệ thống",
                 role: "Admin",
               };
-              localStorage.setItem("qll_logged_user", JSON.stringify(adminUser));
+              saveBrowserUser(adminUser, false);
               setAdminUsername(result.username);
               setTeamLead("Admin hệ thống");
+              if (result.username === SITE_MAINTENANCE_OWNER && new URLSearchParams(window.location.search).get("view") === "maintenance") {
+                setActiveNav("QuanTriAdmin");
+              }
               showBituWelcomeOnce();
               setIsLoggedIn(true);
             })
@@ -582,6 +583,7 @@ export default function Home() {
               setLoginError("Không thể xác minh phiên Admin. Vui lòng đăng nhập lại.");
             });
         } else if (parsed.namecode) {
+          saveBrowserUser(parsed, false);
           setNamecode(parsed.namecode);
           setTeamLead(parsed.teamLead || "Lead LienDT");
           setLoginRole("QLL");
@@ -958,7 +960,7 @@ export default function Home() {
         teamLead: teamLead.trim(),
         role: "QLL",
       };
-      localStorage.setItem("qll_logged_user", JSON.stringify(userData));
+      saveBrowserUser(userData);
       setActiveNav("TrangCuaToi"); // QLL vào thẳng Trang của tôi
       setShowUsernameNotice(true);
       showBituWelcomeOnce();
@@ -995,7 +997,7 @@ export default function Home() {
           teamLead: "Admin hệ thống",
           role: "Admin",
         };
-        localStorage.setItem("qll_logged_user", JSON.stringify(userData));
+        saveBrowserUser(userData);
         setTeamLead("Admin hệ thống");
         showBituWelcomeOnce();
         setIsLoggedIn(true);
@@ -1007,15 +1009,15 @@ export default function Home() {
 
   const handleLogout = async () => {
     try {
-      const response = await fetch("/api/logout", { method: "POST" });
-      if (!response.ok) {
-        console.error("Không thể kết thúc phiên Admin trên máy chủ.");
+      if (loginRole === "Admin") {
+        const response = await fetch("/api/logout", { method: "POST" });
+        if (!response.ok) console.error("Không thể kết thúc phiên Admin trên máy chủ.");
       }
     } catch (error) {
       console.error("Lỗi kết thúc phiên Admin:", error);
     }
 
-    localStorage.removeItem("qll_logged_user");
+    clearBrowserUser();
     setShowBituWelcome(false);
     setSlotSuccess(null);
     setNoticeRecipient(null);
@@ -1029,7 +1031,7 @@ export default function Home() {
   };
 
   const handleAdminSessionExpired = useCallback(() => {
-    localStorage.removeItem("qll_logged_user");
+    clearBrowserUser();
     setLoginRole("Admin");
     setAdminPassword("");
     setLoginError("Phiên Admin đã hết hạn. Vui lòng đăng nhập lại.");
@@ -1069,7 +1071,7 @@ export default function Home() {
         return;
       }
 
-      await fetchAdminsFromSupabase();
+      await fetchAdminList();
       setNewAdminUser("");
       setNewAdminPass("");
       setAdminAddSuccess("Đã thêm tài khoản Admin vào Database thành công!");
@@ -2191,6 +2193,7 @@ const loadData = (forceFresh = false) => {
           >
             <AdminManagement
               theme={theme}
+              adminUsername={adminUsername}
               newAdminUser={newAdminUser}
               setNewAdminUser={setNewAdminUser}
               newAdminPass={newAdminPass}

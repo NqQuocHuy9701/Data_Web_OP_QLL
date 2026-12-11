@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import { SITE_MAINTENANCE_OWNER } from "../../siteMaintenance";
+import { hasAdminSession } from "../_lib/admin-session";
+import { isSameOrigin } from "../_lib/same-origin";
 
 export const dynamic = "force-dynamic";
 
@@ -21,8 +24,31 @@ function authHeaders() {
   };
 }
 
+export async function GET(request: Request) {
+  const headers = { "Cache-Control": "no-store" };
+  if (!hasAdminSession(request)) {
+    return NextResponse.json({ error: "Bạn cần đăng nhập Admin." }, { status: 401, headers });
+  }
+  try {
+    const result = await fetch(`${SUPABASE_URL}/rest/v1/admins?select=username&order=username.asc`, {
+      headers: authHeaders(),
+      cache: "no-store",
+    });
+    if (result.ok) return NextResponse.json(await result.json(), { headers });
+  } catch {
+    // Return the same response for network and database errors.
+  }
+  return NextResponse.json({ error: "Không tải được danh sách Admin." }, { status: 502, headers });
+}
+
 // Thêm tài khoản Admin mới — mật khẩu được HASH phía server trước khi lưu.
 export async function POST(request: Request) {
+  if (!hasAdminSession(request)) {
+    return NextResponse.json({ success: false, error: "Bạn cần đăng nhập Admin." }, { status: 401 });
+  }
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ success: false, error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });
+  }
   try {
     const body = await request.json();
     const username = (body?.username || "").toString().trim();
@@ -33,6 +59,10 @@ export async function POST(request: Request) {
         { success: false, error: "Tên đăng nhập và mật khẩu không được để trống!" },
         { status: 400 },
       );
+    }
+
+    if (username === SITE_MAINTENANCE_OWNER) {
+      return NextResponse.json({ success: false, error: "Tên tài khoản này đã được dành riêng." }, { status: 403 });
     }
 
     if (!SUPABASE_KEY) {
