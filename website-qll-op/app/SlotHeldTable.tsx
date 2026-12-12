@@ -26,14 +26,14 @@ export default function SlotHeldTable({
 }: SlotHeldTableProps) {
   return (
     <div
-      className={`rounded-3xl flex flex-col h-full overflow-hidden transition-colors duration-0 ${
+      className={`ops-qll-card ops-qll-table rounded-3xl flex flex-col h-full overflow-hidden transition-colors duration-0 ${
         theme === "dark"
           ? "bg-[#151b2b] border border-white/5 shadow-[0_8px_30px_rgb(0,0,0,0.2)]"
           : "bg-white shadow-[0_4px_24px_rgb(0,0,0,0.03)] border border-slate-100"
       }`}
     >
       <div
-        className={`px-3 py-2 border-b flex flex-wrap items-center justify-between gap-2 shrink-0 z-30 transition-colors duration-0 ${theme === "dark" ? "bg-transparent border-white/5" : "bg-white border-slate-100"}`}
+        className={`ops-qll-toolbar px-3 py-2 border-b flex flex-wrap items-center justify-between gap-2 shrink-0 z-30 transition-colors duration-0 ${theme === "dark" ? "bg-transparent border-white/5" : "bg-white border-slate-100"}`}
       >
         <h3
           className={`font-bold flex items-center gap-3 text-base transition-colors duration-0 ${theme === "dark" ? "text-white" : "text-slate-800"}`}

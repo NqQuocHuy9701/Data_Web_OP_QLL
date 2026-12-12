@@ -43,7 +43,7 @@ export default function OnlineUsersTable({
 
   return (
     <div
-      className={`flex-1 rounded-3xl flex flex-col h-full overflow-hidden transition-colors duration-0 ${
+      className={`ops-qll-card ops-qll-table flex-1 rounded-3xl flex flex-col h-full overflow-hidden transition-colors duration-0 ${
         theme === "dark"
           ? "bg-[#151b2b] border border-white/5 shadow-[0_8px_30px_rgb(0,0,0,0.2)]"
           : "bg-white shadow-[0_4px_24px_rgb(0,0,0,0.03)] border border-slate-100"

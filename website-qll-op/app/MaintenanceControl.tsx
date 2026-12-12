@@ -106,7 +106,7 @@ export default function MaintenanceControl({
   const enabled = status?.enabled ?? false;
 
   return (
-    <section className={styles.panel} data-theme={theme} aria-labelledby="maintenance-title">
+    <section className={`${styles.panel} ops-qll-card`} data-theme={theme} aria-labelledby="maintenance-title">
       <header className={styles.panelHeader}>
         <span className={styles.panelIcon} aria-hidden="true">🛠</span>
         <div>

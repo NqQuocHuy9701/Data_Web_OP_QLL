@@ -36,7 +36,7 @@ export default function Header({
 }: HeaderProps) {
   return (
     <header
-      className={`min-h-14 border-b flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 sm:px-4 shrink-0 z-20 transition-colors duration-0 ${
+      className={`ops-qll-header min-h-14 border-b flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 sm:px-4 shrink-0 z-20 transition-colors duration-0 ${
         theme === "dark"
           ? "bg-[#0e1320] border-white/5 shadow-md"
           : "bg-white/90 backdrop-blur-md border-slate-200/80 shadow-[0_2px_10px_rgba(0,0,0,0.01)]"

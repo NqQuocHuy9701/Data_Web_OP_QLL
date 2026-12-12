@@ -117,7 +117,7 @@ export default function StudentAddRequestsQLLPage({
       </div>
 
       <section
-        className={`rounded-3xl border flex flex-col min-h-0 flex-1 overflow-hidden ${panel}`}
+        className={`ops-qll-card ops-qll-table rounded-3xl border flex flex-col min-h-0 flex-1 overflow-hidden ${panel}`}
       >
         {errorMessage && (
           <div

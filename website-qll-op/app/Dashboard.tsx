@@ -124,7 +124,7 @@ export default function Dashboard({
     <div className="flex-1 px-8 pt-5 pb-6 min-h-0 overflow-y-auto custom-scrollbar animate-fade-slide-up">
       {/* 4 THẺ KPI TỔNG */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-5">
-        <div className={`ops-kpi-card border rounded-2xl py-3 px-4 ${cardBase}`}>
+        <div className={`ops-kpi-card ops-qll-card ops-qll-lift border rounded-2xl py-3 px-4 ${cardBase}`}>
           <p className="text-sky-500 text-[10px] font-bold uppercase tracking-wider mb-0.5">
             Tổng Slot
             <span key={totals.total} aria-hidden="true" className="ops-kpi-icon ml-1 inline-block">✦</span>
@@ -135,7 +135,7 @@ export default function Dashboard({
             <CountUp value={totals.total} />
           </span>
         </div>
-        <div className={`ops-kpi-card border rounded-2xl py-3 px-4 ${cardBase}`}>
+        <div className={`ops-kpi-card ops-qll-card ops-qll-lift border rounded-2xl py-3 px-4 ${cardBase}`}>
           <p className="text-emerald-500 text-[10px] font-bold uppercase tracking-wider mb-0.5">
             Tỉ Lệ Xử Lý
             <span ref={progressIcon} aria-hidden="true" className="ops-kpi-icon ml-1 inline-block">✦</span>
@@ -150,7 +150,7 @@ export default function Dashboard({
             ></div>
           </div>
         </div>
-        <div className={`ops-kpi-card border rounded-2xl py-3 px-4 ${cardBase}`}>
+        <div className={`ops-kpi-card ops-qll-card ops-qll-lift border rounded-2xl py-3 px-4 ${cardBase}`}>
           <p className="text-amber-500 text-[10px] font-bold uppercase tracking-wider mb-0.5">
             Đang Chờ
             <span key={totals.pending} aria-hidden="true" className="ops-kpi-icon ml-1 inline-block">✦</span>
@@ -159,7 +159,7 @@ export default function Dashboard({
             <CountUp value={totals.pending} />
           </span>
         </div>
-        <div className={`ops-kpi-card border rounded-2xl py-3 px-4 ${cardBase}`}>
+        <div className={`ops-kpi-card ops-qll-card ops-qll-lift border rounded-2xl py-3 px-4 ${cardBase}`}>
           <p className="text-red-500 text-[10px] font-bold uppercase tracking-wider mb-0.5">
             Quá Hạn
           </p>
@@ -172,7 +172,7 @@ export default function Dashboard({
 
       {/* 2 BIỂU ĐỒ: theo team + giờ cao điểm */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 mb-5">
-        <div className={`border rounded-3xl p-5 ${cardBase}`}>
+        <div className={`ops-qll-card border rounded-3xl p-5 ${cardBase}`}>
           <h3
             className={`font-bold flex items-center gap-2 text-sm mb-4 ${theme === "dark" ? "text-white" : "text-slate-800"}`}
           >
@@ -221,7 +221,7 @@ export default function Dashboard({
           </div>
         </div>
 
-        <div className={`border rounded-3xl p-5 ${cardBase}`}>
+        <div className={`ops-qll-card border rounded-3xl p-5 ${cardBase}`}>
           <h3
             className={`font-bold flex items-center gap-2 text-sm mb-4 ${theme === "dark" ? "text-white" : "text-slate-800"}`}
           >
@@ -272,7 +272,7 @@ export default function Dashboard({
       </div>
 
       {/* BẢNG XẾP HẠNG TOP QLL */}
-      <div className={`border rounded-3xl overflow-hidden ${cardBase}`}>
+      <div className={`ops-qll-card ops-qll-table border rounded-3xl overflow-hidden ${cardBase}`}>
         <div
           className={`px-6 py-4 border-b ${theme === "dark" ? "border-white/5" : "border-slate-100"}`}
         >

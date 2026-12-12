@@ -18,7 +18,7 @@ export default function ErrorPopup({
   return (
     <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-[100] flex items-center justify-center p-4 animate-fade-slide-up">
       <div
-        className={`rounded-3xl p-8 w-full max-w-md shadow-2xl border relative text-center transition-colors duration-0 ${
+        className={`ops-qll-popup rounded-3xl p-8 w-full max-w-md shadow-2xl border relative text-center transition-colors duration-0 ${
           theme === "dark"
             ? "bg-[#151b2b] border-red-500/30 text-slate-200"
             : "bg-white border-red-200"

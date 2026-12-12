@@ -98,6 +98,8 @@ export default function MainDataTable({
   handleOpenPopup,
   handleOpenClassRequest,
 }: MainDataTableProps) {
+  const hasRowWave = ["Giữ Slot", "Đang học", "Khai giảng"].includes(activeNav);
+
   return (
     <div
       key={activeNav}
@@ -154,13 +156,14 @@ export default function MainDataTable({
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div
-            className={`border-2 rounded-3xl py-4 px-6 relative overflow-hidden group hover:-translate-y-1 transition-all duration-300 ${
+            className={`ops-qll-card ops-qll-lift ops-qll-summary-card border-2 rounded-3xl py-4 px-6 relative overflow-hidden group hover:-translate-y-1 transition-all duration-300 ${
               theme === "dark"
                 ? "bg-[#151b2b] border-sky-900/30 shadow-[0_10px_30px_rgba(0,0,0,0.3)]"
                 : "bg-gradient-to-br from-white via-white to-sky-50/40 border-sky-100/80 shadow-[0_10px_30px_rgba(14,165,233,0.08)] hover:shadow-[0_20px_40px_rgba(14,165,233,0.15)]"
             }`}
           >
-            <div className="absolute top-0 right-0 w-24 h-24 bg-sky-400/10 rounded-bl-full -mr-4 -mt-4 transition-transform duration-500 group-hover:scale-125"></div>
+            <div className="ops-qll-summary-accent absolute top-0 right-0 w-24 h-24 bg-sky-400/10 rounded-bl-full -mr-4 -mt-4 transition-transform duration-500 group-hover:scale-125"></div>
+            <span className="ops-qll-summary-art" data-icon="total" aria-hidden="true" />
             <p className="text-sky-500 text-[11px] font-extrabold uppercase tracking-widest mb-1 relative z-10">
               Tổng Lớp
             </p>
@@ -177,13 +180,14 @@ export default function MainDataTable({
           </div>
 
           <div
-            className={`border-2 rounded-3xl py-4 px-6 relative overflow-hidden group hover:-translate-y-1 transition-all duration-300 ${
+            className={`ops-qll-card ops-qll-lift ops-qll-summary-card border-2 rounded-3xl py-4 px-6 relative overflow-hidden group hover:-translate-y-1 transition-all duration-300 ${
               theme === "dark"
                 ? "bg-[#151b2b] border-blue-900/30 shadow-[0_10px_30px_rgba(0,0,0,0.3)]"
                 : "bg-gradient-to-br from-white via-white to-blue-50/40 border-blue-100/80 shadow-[0_10px_30px_rgba(37,99,235,0.08)] hover:shadow-[0_20px_40px_rgba(37,99,235,0.15)]"
             }`}
           >
-            <div className="absolute top-0 right-0 w-24 h-24 bg-blue-400/10 rounded-bl-full -mr-4 -mt-4 transition-transform duration-500 group-hover:scale-125"></div>
+            <div className="ops-qll-summary-accent absolute top-0 right-0 w-24 h-24 bg-blue-400/10 rounded-bl-full -mr-4 -mt-4 transition-transform duration-500 group-hover:scale-125"></div>
+            <span className="ops-qll-summary-art" data-icon="studying" aria-hidden="true" />
             <p className="text-blue-500 text-[11px] font-extrabold uppercase tracking-widest mb-1 relative z-10">
               Đang Học
             </p>
@@ -198,13 +202,14 @@ export default function MainDataTable({
           </div>
 
           <div
-            className={`border-2 rounded-3xl py-4 px-6 relative overflow-hidden group hover:-translate-y-1 transition-all duration-300 ${
+            className={`ops-qll-card ops-qll-lift ops-qll-summary-card border-2 rounded-3xl py-4 px-6 relative overflow-hidden group hover:-translate-y-1 transition-all duration-300 ${
               theme === "dark"
                 ? "bg-[#151b2b] border-orange-900/30 shadow-[0_10px_30px_rgba(0,0,0,0.3)]"
                 : "bg-gradient-to-br from-white via-white to-orange-50/40 border-orange-100/80 shadow-[0_10px_30px_rgba(249,115,22,0.08)] hover:shadow-[0_20px_40px_rgba(249,115,22,0.15)]"
             }`}
           >
-            <div className="absolute top-0 right-0 w-24 h-24 bg-orange-400/10 rounded-bl-full -mr-4 -mt-4 transition-transform duration-500 group-hover:scale-125"></div>
+            <div className="ops-qll-summary-accent absolute top-0 right-0 w-24 h-24 bg-orange-400/10 rounded-bl-full -mr-4 -mt-4 transition-transform duration-500 group-hover:scale-125"></div>
+            <span className="ops-qll-summary-art" data-icon="upcoming" aria-hidden="true" />
             <p className="text-orange-500 text-[11px] font-extrabold uppercase tracking-widest mb-1 relative z-10">
               Chờ Khai Giảng
             </p>
@@ -222,14 +227,14 @@ export default function MainDataTable({
 
       <div className="flex-1 px-8 pb-6 min-h-0 flex flex-col">
         <div
-          className={`rounded-3xl flex flex-col h-full overflow-hidden transition-colors duration-0 ${
+          className={`ops-qll-card ops-qll-table rounded-3xl flex flex-col h-full overflow-hidden transition-colors duration-0 ${
             theme === "dark"
               ? "bg-[#151b2b] border border-white/5 shadow-[0_8px_30px_rgb(0,0,0,0.2)]"
               : "bg-white shadow-[0_4px_24px_rgb(0,0,0,0.03)] border border-slate-100"
           }`}
         >
           <div
-            className={`px-6 py-4 border-b flex flex-wrap gap-3 justify-between items-center shrink-0 z-30 relative transition-colors duration-0 ${
+            className={`ops-qll-toolbar px-6 py-4 border-b flex flex-wrap gap-3 justify-between items-center shrink-0 z-30 relative transition-colors duration-0 ${
               theme === "dark"
                 ? "bg-transparent border-white/5"
                 : "bg-white border-slate-100"
@@ -324,7 +329,7 @@ export default function MainDataTable({
                       ? "bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20 hover:border-red-500/40 hover:text-red-300 hover:shadow-[0_0_12px_rgba(239,68,68,0.3)]"
                       : "bg-red-50 border-red-200 text-red-600 hover:bg-red-100 hover:border-red-300 hover:text-red-700 hover:shadow-sm"
                   }`}
-                  title="Xóa tất cả bộ lọc"
+                  title={activeNav === "Giữ Slot" ? undefined : "Xóa tất cả bộ lọc"}
                 >
                   <svg
                     className="w-4 h-4 transition-transform duration-500 group-hover:rotate-180"
@@ -356,7 +361,7 @@ export default function MainDataTable({
             </div>
           </div>
 
-          <div className="flex-1 overflow-auto custom-scrollbar relative">
+          <div className={`flex-1 overflow-auto custom-scrollbar relative ${hasRowWave ? "ops-qll-class-scroll" : ""}`}>
             <table className="w-full text-sm text-left whitespace-nowrap">
               <thead
                 className={`text-[12px] uppercase font-bold tracking-wider sticky top-0 z-20 shadow-sm border-b transition-colors duration-0 ${
@@ -445,6 +450,8 @@ export default function MainDataTable({
                       <tr
                         key={`${maLop}-${index}`}
                         className={`transition-colors duration-0 group/row ${
+                          hasRowWave ? "ops-qll-class-row" : ""
+                        } ${
                           theme === "dark"
                             ? "hover:bg-[#1e293b] even:bg-[#1a2235]/50"
                             : "hover:bg-sky-50/40 even:bg-slate-50/60"
@@ -490,10 +497,9 @@ export default function MainDataTable({
                           {row["Trình độ"]}
                         </td>
 
-                        {/* [TỐI ƯU V3] Bổ sung thẻ title để khi hover hiển thị đủ nội dung bị truncate */}
                         <td
                           className={`px-6 py-4 text-[13px] truncate max-w-[120px] transition-colors duration-0 ${theme === "dark" ? "text-slate-300" : "text-slate-500"}`}
-                          title={row["Giáo trình"]}
+                          title={activeNav === "Giữ Slot" ? undefined : row["Giáo trình"]}
                         >
                           {row["Giáo trình"]}
                         </td>

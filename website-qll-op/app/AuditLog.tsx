@@ -80,7 +80,7 @@ export default function AuditLog({ theme }: AuditLogProps) {
 
   return (
     <div className="flex-1 px-5 sm:px-8 pt-5 pb-6 min-h-0 flex flex-col animate-fade-slide-up">
-      <div className={`rounded-3xl flex flex-col h-full overflow-hidden ${cardBase}`}>
+      <div className={`ops-qll-card ops-qll-table rounded-3xl flex flex-col h-full overflow-hidden ${cardBase}`}>
         <div
           className={`px-6 py-5 border-b flex items-center justify-between flex-wrap gap-3 shrink-0 ${theme === "dark" ? "border-white/5" : "border-slate-100"}`}
         >

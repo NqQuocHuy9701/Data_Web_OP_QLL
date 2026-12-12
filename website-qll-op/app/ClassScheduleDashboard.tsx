@@ -178,7 +178,7 @@ export default function ClassScheduleDashboard({ theme, onSessionExpired, loadRe
     { key: "pending", label: "Chờ xử lý", color: pendingTone[theme], count: pending },
   ];
   const surface = dark ? "bg-[#151b2b] border-white/10" : "bg-white border-slate-200";
-  const panel = `min-w-0 rounded-2xl border p-4 ${surface}`;
+  const panel = `ops-qll-card min-w-0 rounded-2xl border p-4 ${surface}`;
   const control = `h-[38px] rounded-xl border px-3 text-sm ${surface}`;
   const muted = dark ? "text-slate-300" : "text-slate-600";
   const errorText = dark ? "text-rose-300" : "text-rose-700";
@@ -231,7 +231,7 @@ export default function ClassScheduleDashboard({ theme, onSessionExpired, loadRe
         <div aria-busy={loading}>
             <dl className="mb-4 grid gap-3 sm:grid-cols-3">
               {metrics.map((item) => (
-                <div key={item.key} className={panel}>
+                <div key={item.key} className={`${panel} ops-qll-lift`}>
                   <dt className={`text-sm font-semibold ${muted}`}>{item.total}</dt>
                   <dd className="mt-1 text-3xl font-semibold tabular-nums" style={{ color: item.color }}>{loaded?.data.length ? number.format(totals[item.key]) : "—"}</dd>
                 </div>
@@ -301,7 +301,7 @@ export default function ClassScheduleDashboard({ theme, onSessionExpired, loadRe
                 )}
               </section>
 
-              <section aria-labelledby="daily-table" className={panel}>
+              <section aria-labelledby="daily-table" className={`${panel} ops-qll-table`}>
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <h2 id="daily-table" className="font-bold">Chi tiết theo ngày</h2>
                   <button type="button" className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${surface} ${dark ? "text-sky-300 hover:bg-white/10" : "text-sky-700 hover:bg-sky-50"}`}
@@ -363,7 +363,7 @@ function MonthlyClassSchedule({ yearNow, year, setYear, snapshot, loading, error
   const theme = dark ? "dark" : "light";
 
   return (
-    <section aria-labelledby="monthly-table" className={`${panel} mt-4`}>
+    <section aria-labelledby="monthly-table" className={`${panel} ops-qll-table mt-4`}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 id="monthly-table" className="font-bold">Tổng hợp theo tháng</h2>
         <label className={`flex items-center gap-2 text-xs font-semibold ${muted}`}>

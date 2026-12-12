@@ -39,7 +39,7 @@ export default function AdminManagement({
       </div>
     )}
     <div
-      className={`w-full max-w-xl mx-auto rounded-3xl p-8 shadow-sm border transition-colors duration-0 ${theme === "dark" ? "bg-[#151b2b]" : "bg-white border-slate-100"}`}
+      className={`ops-qll-card w-full max-w-xl mx-auto rounded-3xl p-8 shadow-sm border transition-colors duration-0 ${theme === "dark" ? "bg-[#151b2b]" : "bg-white border-slate-100"}`}
     >
       <div className="flex items-center gap-3 mb-6">
         <div

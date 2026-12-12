@@ -13,15 +13,15 @@
 }
 
 .dashboard[data-theme="dark"] {
-  --surface: #151b2b;
-  --row: #101626;
-  --border: #283349;
-  --ink: #f0f4fc;
-  --muted: #a0b0c7;
+  --row: rgb(10 20 37 / 70%);
+  --border: transparent;
+  --ink: #f3f7ff;
+  --muted: #b6c8e2;
   --amber: #ffc17e;
   --rose: #fda4af;
   --green: #6ee7b7;
   --blue: #7dd3fc;
+  background: var(--qll-glass-backdrop);
 }
 
 .layout {
@@ -42,13 +42,23 @@
   gap: 20px;
   overflow: hidden;
   padding: clamp(22px, 3.5vw, 40px);
-  border: 1px solid #394357;
+  border: 1px solid transparent;
   border-radius: 28px;
   background:
     radial-gradient(ellipse at 89% 75%, rgb(225 111 43 / 24%), transparent 48%),
     linear-gradient(118deg, #202b48, #171f34 58%, #2e2330);
   color: #fff;
 }
+
+.dashboard[data-theme="dark"] .hero {
+  --qll-card-surface:
+    radial-gradient(ellipse at 14% 0%, rgb(109 179 255 / 14%), transparent 52%),
+    radial-gradient(ellipse at 86% 20%, rgb(139 111 235 / 10%), transparent 50%),
+    linear-gradient(125deg, rgb(29 53 87 / 78%), rgb(21 30 58 / 83%) 65%, rgb(32 29 61 / 82%));
+  backdrop-filter: blur(10px);
+}
+
+.dashboard[data-theme="dark"] :is(.heroArt, .heroArt::before, .heroArt::after) { border-color: transparent; }
 
 .heroCopy { max-width: 40ch; }
 .hero h1 {
@@ -117,9 +127,15 @@
 .columns { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items: start; }
 
 .metric, .panel {
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   background: var(--surface);
   box-shadow: 0 8px 22px rgb(8 14 25 / 6%);
+}
+
+.dashboard[data-theme="dark"] .metric {
+  --qll-card-surface:
+    radial-gradient(ellipse at 92% 14%, color-mix(in srgb, var(--tone) 9%, transparent), transparent 45%),
+    var(--qll-glass-default);
 }
 
 .metric {
@@ -180,6 +196,7 @@
   background: var(--row);
 }
 .urgentRow { border-inline-start: 3px solid var(--rose); }
+.dashboard[data-theme="dark"] .urgentRow { border-inline-start-color: transparent; }
 .classInfo { flex: 1 1 128px; min-width: 0; overflow-wrap: anywhere; }
 .classInfo strong { color: var(--blue); font-size: 0.875rem; }
 .classInfo p { color: var(--muted); font-size: 0.75rem; }
@@ -250,7 +267,9 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .hero, .metric, .panel { animation: enter 340ms cubic-bezier(0.22, 0.68, 0.3, 1) both; }
+  .hero, .metric, .panel {
+    animation: enter 340ms cubic-bezier(0.22, 0.68, 0.3, 1) both;
+  }
   .metric:nth-child(2) { animation-delay: 35ms; }
   .metric:nth-child(3) { animation-delay: 70ms; }
   .panel { animation-delay: 70ms; }

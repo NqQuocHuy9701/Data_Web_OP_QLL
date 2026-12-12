@@ -1945,7 +1945,7 @@ const loadData = (forceFresh = false) => {
 
   return (
     <div
-      className={`flex h-screen font-vietnam overflow-hidden selection:bg-sky-500/30 relative z-0 transition-colors duration-0 ${theme === "dark" ? "bg-[#070b14] text-slate-300" : "bg-[#F4F7FE] text-slate-700"}`}
+      className={`flex h-screen font-vietnam overflow-hidden selection:bg-sky-500/30 relative z-0 transition-colors duration-0 ${theme === "dark" ? "ops-qll-glass" : ""} ${theme === "dark" ? "bg-[#070b14] text-slate-300" : "bg-[#F4F7FE] text-slate-700"}`}
     >
       {showUsernameNotice && (
         <TelegramUsernameNotice onConfirm={() => setShowUsernameNotice(false)} />
@@ -2060,7 +2060,7 @@ const loadData = (forceFresh = false) => {
         setSidebarOpen={setSidebarOpen}
       />
 
-      <main data-theme={theme} className="ops-main flex-1 flex flex-col h-screen overflow-hidden relative z-10 min-w-0">
+      <main data-theme={theme} className={`ops-main flex-1 flex flex-col h-screen overflow-hidden relative z-10 min-w-0 ${theme === "dark" && (loginRole === "Admin" || activeNav !== "TrangCuaToi") ? "ops-qll-workspace" : ""}`}>
         <Header
           theme={theme}
           toggleTheme={toggleTheme}

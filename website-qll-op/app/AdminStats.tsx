@@ -69,7 +69,7 @@ export default function AdminStats({
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-3 shrink-0">
       <div
-        className={`border rounded-2xl py-2.5 px-4 relative overflow-hidden transition-all duration-300 ${
+        className={`ops-qll-card ops-qll-lift border rounded-2xl py-2.5 px-4 relative overflow-hidden transition-all duration-300 ${
           theme === "dark"
             ? "bg-[#151b2b] border-white/10 shadow-sm"
             : "bg-white border-slate-200 shadow-xs"
@@ -91,7 +91,7 @@ export default function AdminStats({
       </div>
 
       <div
-        className={`border rounded-2xl py-2.5 px-4 relative overflow-hidden transition-all duration-300 ${
+        className={`ops-qll-card ops-qll-lift border rounded-2xl py-2.5 px-4 relative overflow-hidden transition-all duration-300 ${
           theme === "dark"
             ? "bg-[#151b2b] border-white/10 shadow-sm"
             : "bg-white border-slate-200 shadow-xs"
@@ -111,7 +111,7 @@ export default function AdminStats({
       </div>
 
       <div
-        className={`border rounded-2xl py-2.5 px-4 relative overflow-hidden transition-all duration-300 ${
+        className={`ops-qll-card ops-qll-lift border rounded-2xl py-2.5 px-4 relative overflow-hidden transition-all duration-300 ${
           theme === "dark"
             ? "bg-[#151b2b] border-white/10 shadow-sm"
             : "bg-white border-slate-200 shadow-xs"
@@ -131,7 +131,7 @@ export default function AdminStats({
       </div>
 
       <div
-        className={`border rounded-2xl py-2.5 px-4 relative overflow-hidden transition-all duration-300 ${
+        className={`ops-qll-card ops-qll-lift border rounded-2xl py-2.5 px-4 relative overflow-hidden transition-all duration-300 ${
           theme === "dark"
             ? "bg-[#151b2b] border-white/10 shadow-sm"
             : "bg-white border-slate-200 shadow-xs"

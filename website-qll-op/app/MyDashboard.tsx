@@ -109,7 +109,7 @@ export default function MyDashboard({
   return (
     <div className={`flex-1 min-h-0 min-w-0 overflow-y-auto custom-scrollbar ${styles.dashboard}`} data-theme={theme}>
       <div className={styles.layout}>
-        <header className={styles.hero}>
+        <header className={`${styles.hero} ops-qll-card ops-qll-lift`}>
           <div className={styles.heroCopy}>
             <h1>Xin chào, <span>{displayName || "QLL"}</span></h1>
             <p>Theo dõi các slot bạn đang giữ và ưu tiên những lớp sắp hết hạn.</p>
@@ -124,7 +124,7 @@ export default function MyDashboard({
 
         <dl className={styles.metrics} aria-label="Tổng quan slot của tôi">
           {metrics.map((metric) => (
-            <div key={metric.label} className={styles.metric} data-tone={metric.tone}>
+            <div key={metric.label} className={`${styles.metric} ops-qll-card ops-qll-lift`} data-tone={metric.tone}>
               <dt>{metric.label}</dt>
               <dd>{metric.count}</dd>
               <span className={styles.metricIcon} aria-hidden="true">{metric.icon}</span>
@@ -133,7 +133,7 @@ export default function MyDashboard({
         </dl>
 
         <div className={styles.columns}>
-          <section className={styles.panel} aria-labelledby="my-active-slots">
+          <section className={`${styles.panel} ops-qll-card`} aria-labelledby="my-active-slots">
             <div className={styles.panelHeading}>
               <h2 id="my-active-slots">Slot đang giữ</h2>
               <span className={styles.badge}>{activeList.length} slot</span>
@@ -166,7 +166,7 @@ export default function MyDashboard({
             )}
           </section>
 
-          <section className={styles.panel} aria-labelledby="my-expiring-slots">
+          <section className={`${styles.panel} ops-qll-card`} aria-labelledby="my-expiring-slots">
             <div className={styles.panelHeading}>
               <h2 id="my-expiring-slots">Sắp hết hạn</h2>
               <span className={`${styles.badge} ${styles.urgentBadge}`}>Dưới 2 giờ</span>
@@ -203,7 +203,7 @@ function RecentStudentRequests({ displayName, onOpenList }: { displayName: strin
   const { requests, loading, errorMessage, loadRequests } = useMyStudentAddRequests(displayName, 5);
 
   return (
-    <section className={styles.panel} aria-labelledby="my-recent-add-requests" aria-busy={loading}>
+    <section className={`${styles.panel} ops-qll-card`} aria-labelledby="my-recent-add-requests" aria-busy={loading}>
       <div className={styles.panelHeading}>
         <div>
           <h2 id="my-recent-add-requests">Yêu cầu thêm học sinh</h2>
