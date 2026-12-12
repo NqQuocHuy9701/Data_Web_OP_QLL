@@ -105,7 +105,8 @@
   @media (prefers-reduced-motion: no-preference) {
     .ops-main[data-theme="dark"] .ops-qll-table .ops-qll-class-row {
       --qll-row-rise: 3px;
-      transition: translate 220ms ease-out, background-color 220ms ease, box-shadow 220ms ease;
+      position: relative;
+      transition: translate 220ms ease-out;
     }
 
     .ops-main[data-theme="dark"] .ops-qll-table .ops-qll-class-row:hover {
@@ -113,12 +114,15 @@
     }
 
     /* Keep the original lower edge hoverable while the row rises. */
-    .ops-main[data-theme="dark"] .ops-qll-table .ops-qll-class-row:hover::after {
+    .ops-main[data-theme="dark"] .ops-qll-table .ops-qll-class-row::after {
       content: "";
       position: absolute;
       inset: 100% 0 auto;
       height: var(--qll-row-rise);
+      pointer-events: none;
     }
+
+    .ops-main[data-theme="dark"] .ops-qll-table .ops-qll-class-row:hover::after { pointer-events: auto; }
   }
 }
 
